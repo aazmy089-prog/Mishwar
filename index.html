@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #top{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;z-index:5}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:30px;height:58px;padding:0 10px 0 18px;box-shadow:0 2px 12px #0002}
 .search input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:19px;color:var(--ink);min-width:0}
+.search .ic.on{background:#e53935!important;animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.12)}}
 .search .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px}
 #results{margin-top:8px;background:var(--card);border-radius:18px;box-shadow:0 4px 16px #0002;max-height:55vh;overflow:auto}
 .res{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:right}
@@ -107,6 +108,7 @@ h2{margin:4px 0 6px;font-size:21px}
     <span style="font-size:22px">🔎</span>
     <input id="q" placeholder="رايح فين؟" autocomplete="off" enterkeyhint="search">
     <button class="ic hide" id="qx" aria-label="امسح">✕</button>
+    <button class="ic" id="qmic" aria-label="دوّر بالصوت" style="background:#1565c0;color:#fff;width:46px;height:46px">🎤</button>
   </div>
   <div id="results" class="hide"></div>
 </div>
@@ -450,6 +452,27 @@ const qEl=$('q'); let qT, qSeq=0;
 qEl.addEventListener('input',()=>{ $('qx').classList.toggle('hide',!qEl.value); clearTimeout(qT); qT=setTimeout(()=>search(qEl.value.trim()),300); });
 qEl.addEventListener('keydown',e=>{ if(e.key==='Enter'){ clearTimeout(qT); search(qEl.value.trim()); qEl.blur(); }});
 $('qx').onclick=()=>{ qEl.value=''; $('qx').classList.add('hide'); $('results').classList.add('hide'); };
+/* ================== البحث بالصوت ================== */
+function cleanSpoken(t){
+  return t.replace(/[.،؟?!]/g,' ').replace(/^\s*(يا\s*مشوار\s*)?/,'')
+   .replace(/^(لو سمحت\s*)?(ممكن\s*)?(دور|دوّر|ابحث|ابحثلي|دورلي|دوّرلي|شوف|هات|وديني|ودّيني|خدني|روحني|عايز اروح|عاوز اروح|عايزة اروح|انا رايح|رايح|اروح)(\s*(لي|لى|ليا))?(\s*(عن|على|علي|ل|لـ|إلى|الى|في))?\s+/,'')
+   .replace(/\s+/g,' ').trim();
+}
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; const b=$('qmic'); let rec=null, on=false;
+  b.onclick=()=>{
+    if(!SR){ qEl.value=''; qEl.focus(); toast('دوس على المايك 🎤 اللي تحت في الكيبورد وقول رايح فين',5000); return; }
+    if(on){ try{rec.stop();}catch(e){} return; }
+    rec=new SR(); rec.lang='ar-EG'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
+    let finalT='';
+    rec.onstart=()=>{ on=true; b.classList.add('on'); qEl.value=''; qEl.placeholder='قول رايح فين… 🎙️'; };
+    rec.onresult=e=>{ let t=''; for(const r of e.results){ t+=r[0].transcript; if(r.isFinal) finalT=t; } qEl.value=cleanSpoken(t); $('qx').classList.remove('hide'); };
+    rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ qEl.focus(); toast('اسمح للمايك من الإعدادات، أو دوس على مايك الكيبورد 🎤',5000); } else if(e.error==='no-speech') toast('مسمعتكش، دوس على المايك وقول تاني'); };
+    rec.onend=()=>{ on=false; b.classList.remove('on'); qEl.placeholder='رايح فين؟'; const q=cleanSpoken(finalT||qEl.value); if(q){ qEl.value=q; clearTimeout(qT); search(q); } };
+    try{ rec.start(); }catch(e){ qEl.focus(); toast('دوس على المايك 🎤 اللي تحت في الكيبورد وقول رايح فين',5000); }
+  };
+})();
+
 const KEY_EMOJI={fuel:'⛽',pharmacy:'💊',hospital:'🏥',clinic:'🏥',restaurant:'🍽️',cafe:'☕',fast_food:'🍔',bank:'🏦',atm:'🏧',mall:'🛍️',supermarket:'🛒',school:'🏫',university:'🎓',place_of_worship:'🕌',station:'🚇',bus_station:'🚌',aerodrome:'✈️',hotel:'🏨',police:'👮',parking:'🅿️'};
 function emojiFor(k,v){ return KEY_EMOJI[v]||(k==='highway'?'🛣️':(k==='place'?'🏙️':'📍')); }
 async function search(q){
