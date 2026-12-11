@@ -27,6 +27,12 @@ def stops(mem, metro):
         if st and (st[-1]['ll'] == p or (nm and st[-1]['ar'] == nm)): continue
         st.append({'ar': nm, 'en': nt.get('name:en', ''), 'll': p})
     return st
+dbg = Counter()
+for tg, mem in rels:
+    k = tg.get('route'); dbg[k] += 1
+    if k in ('bus','minibus','share_taxi'):
+        roles = Counter((t, r) for t, _, r in mem); dbg['roles:' + str(roles.most_common(4))] += 1
+print('relations', dbg.most_common(25))
 metro, bus, seen = [], [], set()
 for tg, mem in rels:
     kind = tg.get('route')
