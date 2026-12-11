@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #voMic:active{transform:scale(.94)}
 #vo .ring{position:absolute;inset:48px;border-radius:50%;background:#1e88e5;opacity:0}
 #vo.listen .ring{animation:ring 1.8s ease-out infinite}#vo.listen .r2{animation-delay:.6s}#vo.listen .r3{animation-delay:1.2s}
-#vo.talk .ring{animation-duration:.9s}
+#vo.talk .ring{animation-duration:.9s}#vo.talk #voChips{visibility:hidden}
 @keyframes ring{0%{transform:scale(1);opacity:.35}100%{transform:scale(1.9);opacity:0}}
 #vo.idle #voMic{background:#9aa5b1;box-shadow:none}
 #voFoot{margin-top:14px;font-size:15px;color:#5d6875;text-align:center}
@@ -637,12 +637,12 @@ const LINE_COL={'1':'#d32f2f','2':'#f9a825','3':'#2e7d32','4':'#1565c0'};
 function loadMetro(){ if(!metroLoad) metroLoad=fetch('transit/metro.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{ METRO=buildMetro(j); return METRO; }).catch(()=>null); return metroLoad; }
 function nAr(t){ return String(t||'').replace(/^محطة\s+/,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'').replace(/\s+/g,' ').trim(); }
 function buildMetro(j){
-  const L=(j.lines||[]).filter(l=>l.stations&&l.stations.length>2).map(l=>{ const ref=String(l.ref||'').replace(/\D/g,'')||l.ref;
+  const L=(j.lines||[]).filter(l=>l.stations&&l.stations.length>5).map(l=>{ l.stations=l.stations.map(x=>Object.assign({},x,{ar:String(x.ar).replace(/ک/g,'ك').replace(/ی/g,'ي').replace(/^محط[ةه]\s+(مترو\s+|مونوريل\s+)?/,'').replace(/\s+/g,' ').trim()})); const ref=String(l.ref||'').replace(/\D/g,'')||l.ref;
     return Object.assign({}, l, {ref, col:(l.colour&&/^#/.test(l.colour)?l.colour:(LINE_COL[ref]||'#6a1b9a')), label:(l.kind==='subway'?'الخط '+AR(ref):(l.kind==='monorail'?'المونوريل':'القطار الكهربائي'))}); });
   const nodes=[]; L.forEach((l,li)=>l.stations.forEach((st,si)=>nodes.push({li,si,st,id:nodes.length})));
   const adj=nodes.map(()=>[]); const idOf=(li,si)=>nodes.findIndex(n=>n.li===li&&n.si===si);
   const base={}; let k=0; L.forEach((l,li)=>{ base[li]=k; k+=l.stations.length; });
-  L.forEach((l,li)=>{ for(let i=0;i<l.stations.length-1;i++){ const a=base[li]+i,b=a+1; const d=dist(l.stations[i].ll,l.stations[i+1].ll); const t=Math.max(90,d/9+35);
+  L.forEach((l,li)=>{ for(let i=0;i<l.stations.length-1;i++){ const a=base[li]+i,b=a+1; const d=dist(l.stations[i].ll,l.stations[i+1].ll); const t=Math.max(80,d/10+25);
     adj[a].push({to:b,t,ride:1}); adj[b].push({to:a,t,ride:1}); } });
   for(const a of nodes) for(const b of nodes){ if(a.li===b.li||a.id===b.id) continue;
     if(nAr(a.st.ar)===nAr(b.st.ar)||dist(a.st.ll,b.st.ll)<180){ const same=L[a.li].ref===L[b.li].ref; adj[a.id].push({to:b.id,t:same?150:300,xfer:1}); } }
