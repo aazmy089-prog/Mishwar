@@ -178,6 +178,8 @@ const S = {
 const EG_BBOX=[24.6,21.9,37.1,31.8];
 /* مفتاح HERE: بحث كامل بأماكن مصر (محلات، عناوين، مستشفيات…). لو فاضي بنرجع للبحث المجاني */
 const HERE_KEY='';
+/* مفتاح TomTom (من غير كارت): بحث محلات وأماكن مصر */
+const TT_KEY='';
 const HERE_CAT={fuel:'700-7600-0116',pharmacy:'600-6400-0070',hospital:'800-8000-0159',atm:'700-7010-0108',food:'100-1000-0000',parking:'800-8500-0000'};
 function hereEmoji(it){ const id=((it.categories||[])[0]||{}).id||''; if(id.startsWith('700-7600'))return '⛽'; if(id.startsWith('600-6400'))return '💊'; if(id.startsWith('800-8000'))return '🏥'; if(id.startsWith('700-7010'))return '🏧'; if(id.startsWith('100-1000'))return '🍽️'; if(id.startsWith('100-1100'))return '☕'; if(id.startsWith('600-61'))return '🛍️'; if(id.startsWith('800-82'))return '🏫'; if(id.startsWith('400-4100'))return '🚇'; if(it.resultType==='street')return '🛣️'; if(it.resultType==='locality')return '🏙️'; return '📍'; }
 function hereItem(it,c){ const ll=[it.position.lng,it.position.lat]; const lab=(it.address&&it.address.label)||''; return {name:it.title, sub:lab.startsWith(it.title)?lab.slice(it.title.length).replace(/^[،,\s]+/,''):lab, ll, e:hereEmoji(it), d:dist(c,ll)}; }
@@ -439,7 +441,7 @@ async function search(q){
   const my=++qSeq; box.classList.remove('hide'); box.innerHTML='<div class="note">بدوّر…</div>';
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray();
   const cKey=normAr(q)+'|'+c[0].toFixed(2)+c[1].toFixed(2);
-  const out=[], seen=new Set(); let done=0, failed=0; const total=HERE_KEY?3:2;
+  const out=[], seen=new Set(); let done=0, failed=0; const total=2+(HERE_KEY?1:0)+(TT_KEY?1:0);
   if(qCache.has(cKey)){ qCache.get(cKey).forEach(r=>out.push(r)); done=total; }
   const add=(name,sub,ll,e)=>{ const key=name+'|'+ll[0].toFixed(3)+ll[1].toFixed(3); if(seen.has(key)) return; seen.add(key); out.push({name,sub,ll,e,d:dist(c,ll),r:out.length}); };
   const render=()=>{
@@ -458,6 +460,14 @@ async function search(q){
   };
   const fin=ok=>{ done++; if(!ok) failed++; if(done===total && out.length){ qCache.set(cKey,out.slice()); if(qCache.size>200) qCache.delete(qCache.keys().next().value); } render(); };
   if(done>=total){ render(); return; }
+  if(TT_KEY) fetchT(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${TT_KEY}&countrySet=EG&lat=${c[1]}&lon=${c[0]}&language=ar&limit=12&typeahead=true`,{},5000).then(r=>r.json()).then(j=>{
+    for(const it of (j.results||[])){ if(!it.position) continue; const nm=(it.poi&&it.poi.name)||(it.address&&(it.address.streetName||it.address.municipalitySubdivision||it.address.municipality))||q;
+      const sub=[it.address&&it.address.streetName,it.address&&it.address.municipalitySubdivision,it.address&&it.address.municipality].filter(Boolean).filter((v,i,a)=>v!==nm&&a.indexOf(v)===i).join('، ');
+      const cat=((it.poi&&it.poi.categories)||[]).join(' ');
+      const e=/petrol|fuel/.test(cat)?'⛽':/pharmac/.test(cat)?'💊':/hospital|clinic/.test(cat)?'🏥':/restaurant/.test(cat)?'🍽️':/caf/.test(cat)?'☕':/shop|mall/.test(cat)?'🛍️':/school|universit/.test(cat)?'🏫':/station|metro/.test(cat)?'🚇':it.type==='Street'?'🛣️':it.type==='Geography'?'🏙️':'📍';
+      add(nm,sub,[it.position.lon,it.position.lat],e); }
+    fin(true);
+  }).catch(()=>fin(false));
   if(HERE_KEY) fetchT(`https://discover.search.hereapi.com/v1/discover?at=${c[1]},${c[0]}&in=countryCode:EGY&lang=ar&limit=12&q=${encodeURIComponent(q)}&apiKey=${HERE_KEY}`,{},5000).then(r=>r.json()).then(j=>{
     for(const it of (j.items||[])){ if(!it.position) continue; const h=hereItem(it,c); add(h.name,h.sub,h.ll,h.e); }
     fin(true);
