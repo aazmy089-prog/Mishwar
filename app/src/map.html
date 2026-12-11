@@ -631,80 +631,134 @@ async function getRoutes(from,to,mode){
   }
 }
 
-/* ================== المترو: خطوط ومحطات وتخطيط رحلة بالتغيير ================== */
-let METRO=null, metroLoad=null; const metroMk=[];
-const LINE_COL={'1':'#d32f2f','2':'#f9a825','3':'#2e7d32','4':'#1565c0'};
-function loadMetro(){ if(!metroLoad) metroLoad=fetch('transit/metro.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{ METRO=buildMetro(j); return METRO; }).catch(()=>null); return metroLoad; }
-function nAr(t){ return String(t||'').replace(/^محطة\s+/,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'').replace(/\s+/g,' ').trim(); }
-function buildMetro(j){
-  const L=(j.lines||[]).filter(l=>l.stations&&l.stations.length>5).map(l=>{ l.stations=l.stations.map(x=>Object.assign({},x,{ar:String(x.ar).replace(/ک/g,'ك').replace(/ی/g,'ي').replace(/^محط[ةه]\s+(مترو\s+|مونوريل\s+)?/,'').replace(/\s+/g,' ').trim()})); const ref=String(l.ref||'').replace(/\D/g,'')||l.ref;
-    return Object.assign({}, l, {ref, col:(l.colour&&/^#/.test(l.colour)?l.colour:(LINE_COL[ref]||'#6a1b9a')), label:(l.kind==='subway'?'الخط '+AR(ref):(l.kind==='monorail'?'المونوريل':'القطار الكهربائي'))}); });
-  const nodes=[]; L.forEach((l,li)=>l.stations.forEach((st,si)=>nodes.push({li,si,st,id:nodes.length})));
-  const adj=nodes.map(()=>[]); const idOf=(li,si)=>nodes.findIndex(n=>n.li===li&&n.si===si);
-  const base={}; let k=0; L.forEach((l,li)=>{ base[li]=k; k+=l.stations.length; });
-  L.forEach((l,li)=>{ for(let i=0;i<l.stations.length-1;i++){ const a=base[li]+i,b=a+1; const d=dist(l.stations[i].ll,l.stations[i+1].ll); const t=Math.max(80,d/10+25);
-    adj[a].push({to:b,t,ride:1}); adj[b].push({to:a,t,ride:1}); } });
-  for(const a of nodes) for(const b of nodes){ if(a.li===b.li||a.id===b.id) continue;
-    if(nAr(a.st.ar)===nAr(b.st.ar)||dist(a.st.ll,b.st.ll)<180){ const same=L[a.li].ref===L[b.li].ref; adj[a.id].push({to:b.id,t:same?150:300,xfer:1}); } }
-  return {L,nodes,adj,base};
+/* ================== المواصلات: مترو + أتوبيس + ميني باص + ميكروباص (تخطيط رحلة بالتغيير على طريقة RAPTOR) ================== */
+const metroMk=[]; let PT=null, ptLoad=null;
+const LINE_COL={'1':'#1e5bd8','2':'#f57c00','3':'#2e9b3a','4':'#7b1fa2'};
+const AGENCY={ 'Cairo Transport Authority':['أتوبيس النقل العام','🚌','#c62828'], 'Minibus licensed by CTA':['ميني باص','🚐','#ad1457'], 'Minibus licensed by LTRA':['ميني باص','🚐','#ad1457'],
+  'Paratransit 14 Seater Microbus (Orange Licenseplates)':['ميكروباص','🚐','#ef6c00'], 'Paratransit 8 Seater Suzuki Chevrolet or DMF (Blue Licenseplates)':['سوزوكي','🚙','#0277bd'],
+  'Cooperative paratransit 29 Seater (Grey Licenseplates)':['أتوبيس تعاوني','🚌','#546e7a'], 'Mwasalat Misr':['مواصلات مصر','🚌','#00838f'], 'Box Paratransit':['بوكس','🛻','#6d4c41'],
+  'Green Bus':['الأتوبيس الأخضر','🚌','#2e7d32'], 'National Authority for Tunnels':['المترو','🚇','#1e5bd8'], 'Peugeot':['بيجو','🚗','#5d4037'] };
+function cleanSt(t){ return String(t||'').replace(/ک/g,'ك').replace(/ی/g,'ي').replace(/^محط[ةه]\s+(مترو\s+|مونوريل\s+)?/,'').replace(/\s+/g,' ').trim(); }
+function nAr(t){ return cleanSt(t).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,''); }
+function loadPT(){
+  if(!ptLoad) ptLoad=Promise.all([fetch('transit/metro.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null), fetch('transit/pt.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null)])
+    .then(([m,b])=>{ if(!m&&!b) return null; PT=buildPT(m,b); return PT; });
+  return ptLoad;
 }
-function metroPlan(M,from,to){
-  const WALK=1.25, WAIT=240, N=M.nodes.length;
-  const direct=dist(from,to)*1.3/WALK;
-  const D=new Array(N+1).fill(Infinity), P=new Array(N+1).fill(null), done=new Array(N+1).fill(false); const END=N;
-  M.nodes.forEach(n=>{ const d=dist(from,n.st.ll); if(d<3000){ D[n.id]=d*1.3/WALK+WAIT; P[n.id]={start:1,m:d}; } });
-  for(;;){ let u=-1,b=Infinity; for(let i=0;i<=N;i++) if(!done[i]&&D[i]<b){b=D[i];u=i;} if(u<0||u===END) break; done[u]=true;
-    for(const e of M.adj[u]){ const v=D[u]+e.t; if(v<D[e.to]){ D[e.to]=v; P[e.to]={from:u,e}; } }
-    const de=dist(M.nodes[u].st.ll,to); if(de<3000){ const v=D[u]+de*1.3/WALK; if(v<D[END]){ D[END]=v; P[END]={from:u,m:de}; } } }
-  if(!isFinite(D[END])) return {none:true,direct};
-  const path=[]; let c=END; while(c!=null&&P[c]&&!P[c].start){ path.unshift({id:c,p:P[c]}); c=P[c].from; } const first=c;
-  const legs=[]; const fn=M.nodes[first]; legs.push({type:'walk',to:fn.st,m:P[first].m});
-  let cur=null;
-  for(const s of path){ if(s.id===END){ if(cur) legs.push(cur); cur=null; legs.push({type:'walk',to:null,m:s.p.m}); break; }
-    const n=M.nodes[s.id], prevN=M.nodes[s.p.from];
-    if(s.p.e.xfer){ if(cur) legs.push(cur); cur=null; legs.push({type:'xfer',at:n.st,toLine:M.L[n.li]}); continue; }
-    if(!cur){ cur={type:'ride',line:M.L[prevN.li],li:prevN.li,from:prevN.st,fi:prevN.si,to:n.st,ti:n.si,n:0,t:0}; }
-    cur.to=n.st; cur.ti=n.si; cur.n++; cur.t+=s.p.e.t; }
-  legs.filter(l=>l.type==='ride').forEach(l=>{ const st=l.line.stations; l.dir=(l.ti>l.fi?st[st.length-1]:st[0]).ar; l.coords=(l.ti>l.fi?st.slice(l.fi,l.ti+1):st.slice(l.ti,l.fi+1).reverse()).map(x=>x.ll); });
-  const out=legs.filter(l=>l.type!=='xfer'||true);
-  return {legs:out, sec:D[END], direct, xfers:out.filter(l=>l.type==='xfer').length};
+function buildPT(m,b){
+  const stops=[], routes=[];
+  const add=(ll,name,metro)=>{ stops.push({ll,name:cleanSt(name),metro:!!metro}); return stops.length-1; };
+  if(b) b.stops.forEach(s=>add([s[0],s[1]],s[2]));
+  if(b) b.routes.forEach(r=>{ const g=AGENCY[r.a]||['أتوبيس','🚌','#455a64']; const isM=/^(ميكروباص|ميني باص|مينى باص|Microbus|Minibus)$/.test(r.n);
+    routes.push({kind:'bus', name:r.n, title:r.l, head:cleanSt(r.h), lab:g[0], e:g[1], col:g[2], s:r.s, tt:r.tt, wait:Math.min(900,Math.max(120,(r.hw||900)/2)), num:isM?'':r.n.replace(/^(أتوبيس|اتوبيس|مينى باص|ميني باص)\s*/,'')}); });
+  if(m){ const byName={};
+    (m.lines||[]).filter(l=>l.stations&&l.stations.length>5).forEach(l=>{
+      const ref=String(l.ref||'').replace(/\D/g,''); const col=(l.colour&&/^#/.test(l.colour)?l.colour:(LINE_COL[ref]||'#7b1fa2'));
+      const lab=l.kind==='subway'?'مترو الخط '+AR(ref):(l.kind==='monorail'?'المونوريل':'القطار الكهربائي LRT');
+      const ids=l.stations.map(st=>{ const k=ref+'|'+nAr(st.ar); if(byName[k]==null) byName[k]=add(st.ll,st.ar,1); return byName[k]; });
+      const tt=[0]; for(let i=1;i<ids.length;i++) tt.push(tt[i-1]+Math.max(80,dist(stops[ids[i-1]].ll,stops[ids[i]].ll)/10+25));
+      const mk=(s,t)=>routes.push({kind:'metro', lab, e:l.kind==='subway'?'🚇':'🚝', col, ref, s, tt:t, wait:180, head:cleanSt(stops[s[s.length-1]].name)});
+      mk(ids,tt); const rv=ids.slice().reverse(); const T=tt[tt.length-1]; mk(rv, tt.slice().reverse().map(v=>T-v));
+    }); }
+  // grid لأقرب المحطات
+  const G={}, cell=ll=>Math.floor(ll[0]/0.005)+':'+Math.floor(ll[1]/0.005);
+  stops.forEach((s,i)=>{ (G[cell(s.ll)]=G[cell(s.ll)]||[]).push(i); });
+  const near=(ll,r)=>{ const out=[], cx=Math.floor(ll[0]/0.005), cy=Math.floor(ll[1]/0.005), k=Math.ceil(r/450);
+    for(let x=cx-k;x<=cx+k;x++) for(let y=cy-k;y<=cy+k;y++) (G[x+':'+y]||[]).forEach(i=>{ const d=dist(ll,stops[i].ll); if(d<=r) out.push([i,d]); }); return out; };
+  const walkT=d=>d*1.3/1.25;
+  const xfer=stops.map((s,i)=>near(s.ll,350).filter(([j])=>j!==i).map(([j,d])=>[j,walkT(d)+60]));
+  const byStop=stops.map(()=>[]); routes.forEach((r,ri)=>r.s.forEach((s,pi)=>byStop[s].push([ri,pi])));
+  return {stops,routes,near,walkT,xfer,byStop,hasBus:!!b,hasMetro:!!m};
+}
+function raptor1(P,from,to,K,ban){
+  const N=P.stops.length, INF=1e12, best=new Float64Array(N).fill(INF);
+  const tau=[], par=[];
+  const t0=new Float64Array(N).fill(INF), p0=new Array(N).fill(null);
+  P.near(from,1500).forEach(([i,d])=>{ const t=P.walkT(d); if(t<t0[i]){ t0[i]=t; p0[i]={walk:d}; } });
+  t0.forEach((v,i)=>{ if(v<best[i]) best[i]=v; });
+  tau.push(t0); par.push(p0); let marked=new Set(); t0.forEach((v,i)=>{ if(v<INF) marked.add(i); });
+  for(let k=1;k<=K && marked.size;k++){
+    const prev=tau[k-1], cur=new Float64Array(prev), pc=new Array(N).fill(null), newly=new Set();
+    const Q=new Map(); marked.forEach(s=>P.byStop[s].forEach(([ri,pi])=>{ if(!Q.has(ri)||pi<Q.get(ri)) Q.set(ri,pi); }));
+    Q.forEach((pi0,ri)=>{ if(ban&&ban.has(ri)) return; const r=P.routes[ri]; let base=INF, bpos=-1;
+      for(let pi=pi0;pi<r.s.length;pi++){ const s=r.s[pi];
+        if(bpos>=0){ const arr=base+r.tt[pi]; if(arr<cur[s] && arr<best[s]){ cur[s]=arr; best[s]=arr; pc[s]={ri,from:bpos,to:pi}; newly.add(s);} }
+        const cand=prev[s]+r.wait-r.tt[pi]; if(prev[s]<INF && cand<base){ base=cand; bpos=pi; } } });
+    // تمشي من محطة لمحطة قريبة عشان تغيّر
+    Array.from(newly).forEach(s=>P.xfer[s].forEach(([j,t])=>{ const v=cur[s]+t; if(v<cur[j] && v<best[j]){ cur[j]=v; best[j]=v; pc[j]={xw:s,t}; newly.add(j);} }));
+    tau.push(cur); par.push(pc); marked=newly;
+  }
+  const eg=P.near(to,1500); const opts=[];
+  for(let k=1;k<tau.length;k++){ let bt=INF, bs=-1, bd=0; eg.forEach(([i,d])=>{ const v=tau[k][i]+P.walkT(d); if(v<bt){ bt=v; bs=i; bd=d; } });
+    if(bs<0) continue; const legs=[]; let s=bs, kk=k, guard=0;
+    legs.unshift({type:'walk',m:bd,toDest:1});
+    while(kk>0 && guard++<40){ const p=par[kk][s]; if(!p){ kk--; continue; }
+      if(p.xw!=null){ legs.unshift({type:'walk',m:Math.max(30,dist(P.stops[p.xw].ll,P.stops[s].ll)),to:P.stops[s],xfer:1}); s=p.xw; continue; }
+      const r=P.routes[p.ri]; legs.unshift({type:'ride',ri:p.ri,r,from:P.stops[r.s[p.from]],to:P.stops[r.s[p.to]],n:p.to-p.from,t:r.tt[p.to]-r.tt[p.from],coords:r.s.slice(p.from,p.to+1).map(i=>P.stops[i].ll)}); s=r.s[p.from]; kk--; }
+    const p0s=par[0][s]; if(!p0s) continue; legs.unshift({type:'walk',m:p0s.walk,to:P.stops[s]});
+    for(let i=legs.length-1;i>0;i--){ if(legs[i].type==='walk'&&legs[i-1].type==='walk'){ legs[i-1]={type:'walk',m:legs[i-1].m+legs[i].m,to:legs[i].toDest?null:legs[i].to,toDest:legs[i].toDest,xfer:legs[i].xfer&&legs[i-1].xfer}; legs.splice(i,1); } }
+    const rides=legs.filter(l=>l.type==='ride'); if(!rides.length) continue;
+    opts.push({legs,sec:bt,rides:rides.length,walk:legs.filter(l=>l.type==='walk').reduce((a,l)=>a+l.m,0)});
+  }
+  return {opts, direct:P.walkT(dist(from,to))};
+}
+function raptor(P,from,to,K){
+  const all=[], sig=o=>o.legs.filter(l=>l.type==='ride').map(l=>l.ri).join('>'), seen=new Set(); const ban=new Set(); let direct=0;
+  for(let run=0; run<4; run++){
+    const r=raptor1(P,from,to,K,ban); direct=r.direct;
+    r.opts.forEach(o=>{ const k=sig(o); if(!seen.has(k)){ seen.add(k); all.push(o); } });
+    if(!r.opts.length) break;
+    // عشان نطلع اختيارات مختلفة: نمنع أطول ركوبة في أحسن اختيار ونحسب تاني
+    const top=r.opts.slice().sort((a,b)=>(a.sec+a.rides*300)-(b.sec+b.rides*300))[0];
+    const longest=top.legs.filter(l=>l.type==='ride').sort((a,b)=>b.t-a.t)[0]; if(!longest) break; ban.add(longest.ri);
+    // الاتجاه التاني لنفس الخط (لو مترو) يتمنع برضه عشان ميرجعش نفس الطريق
+    P.routes.forEach((x,i)=>{ if(x.kind==='metro'&&longest.r.kind==='metro'&&x.lab===longest.r.lab&&x.head===longest.r.head) ban.add(i); });
+  }
+  const score=o=>o.sec+o.rides*300+o.walk*0.3;
+  const keep=all.filter((o,i)=>!all.some((p,j)=>j!==i&&p.sec<=o.sec+240*(o.rides-p.rides)&&p.rides<=o.rides&&score(p)<score(o)));
+  keep.sort((a,b)=>score(a)-score(b));
+  return {opts:keep.slice(0,3), direct};
 }
 async function planMetro(r){
   S.mode='routes'; S.routes=[]; S.metro={loading:1}; renderSheet();
-  const M=await loadMetro(); if(S.tmode!=='metro') return;
-  if(!M||!M.L.length){ S.metro={err:1}; renderSheet(); return; }
+  const P=await loadPT(); if(S.tmode!=='metro') return;
+  if(!P){ S.metro={err:1}; renderSheet(); return; }
   const from=[S.pos.lon,S.pos.lat];
-  const pl=metroPlan(M,from,r.ll); S.metro=pl;
-  metroMk.forEach(m=>m.remove()); metroMk.length=0;
-  if(!pl.none){
-    const line=[from]; pl.legs.forEach(l=>{ if(l.type==='ride') line.push(...l.coords); }); line.push(r.ll);
-    S.routes=[{rt:{duration:pl.sec,distance:0},line,steps:[],metro:1}]; S.sel=0; drawRoutes();
-    pl.legs.filter(l=>l.type==='ride').forEach(l=>[l.from,l.to].forEach(st=>{ const el=document.createElement('div'); el.className='mk'; el.style.background=l.line.col; el.style.color='#fff'; el.textContent='Ⓜ'; metroMk.push(new maplibregl.Marker({element:el}).setLngLat(st.ll).addTo(map)); }));
-    const b=new maplibregl.LngLatBounds(); line.forEach(p=>b.extend(p)); map.fitBounds(b,{padding:{top:110,bottom:380,left:50,right:70},pitch:0});
-  }
-  renderSheet();
+  const res=raptor(P,from,r.ll,4); res.sel=0; S.metro=res; drawTransit(); renderSheet();
 }
+function drawTransit(){
+  metroMk.forEach(m=>m.remove()); metroMk.length=0;
+  const o=S.metro&&S.metro.opts&&S.metro.opts[S.metro.sel]; if(!o){ S.routes=[]; drawRoutes(); return; }
+  const from=[S.pos.lon,S.pos.lat]; const line=[from]; o.legs.forEach(l=>{ if(l.type==='ride') line.push(...l.coords); }); line.push(S.place.ll);
+  S.routes=[{rt:{duration:o.sec,distance:0},line,steps:[],metro:1}]; S.sel=0; drawRoutes();
+  o.legs.filter(l=>l.type==='ride').forEach(l=>[l.from,l.to].forEach(st=>{ const el=document.createElement('div'); el.className='mk'; el.style.background=l.r.col; el.style.color='#fff'; el.textContent=l.r.e; metroMk.push(new maplibregl.Marker({element:el}).setLngLat(st.ll).addTo(map)); }));
+  const b=new maplibregl.LngLatBounds(); line.forEach(p=>b.extend(p)); map.fitBounds(b,{padding:{top:110,bottom:400,left:50,right:70},pitch:0});
+}
+function rideBadge(r){ return `<span class="b" style="background:${r.col}">${r.kind==='metro'?(r.ref?AR(r.ref):r.e):(r.num?`<small style="color:#fff;font-size:12px;font-weight:800">${esc(r.num)}</small>`:r.e)}</span>`; }
+function rideName(r){ return r.kind==='metro'?r.lab:(r.lab+(r.num?' رقم '+esc(r.num):'')); }
 function metroSheet(){
   const m=S.metro||{};
-  if(m.loading) return `<h2>بشوف أحسن طريق بالمترو…</h2>`;
-  if(m.err) return `<h2>بيانات المترو مش متاحة دلوقتي</h2><p class="sub">جرّب كمان شوية</p><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
-  if(m.none) return `<h2>مفيش محطة مترو قريبة</h2><p class="sub">أقرب محطة بعيدة عنك أو عن المكان اللي رايحه أكتر من ٣ كيلو. جرّب العربية أو التاكسي.</p><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
-  if(m.direct<m.sec) return `<h2>المكان قريب، المشي أسرع 🚶</h2><p class="sub">مشي حوالي ${fmtMin(m.direct)}، والمترو هياخد ${fmtMin(m.sec)}</p><div class="row"><button class="big green" data-m="walk">🚶 امشي</button><button class="big gray" id="back">رجوع</button></div>`;
-  const badge=l=>`<span class="b" style="background:${l.col}">${l.kind==='subway'?AR(l.ref):'🚝'}</span>`;
-  let h=`<h2>${fmtMin(m.sec)} بالمترو</h2><p class="sub">${m.xfers?('هتغيّر '+(m.xfers===1?'مرة واحدة':AR(m.xfers)+' مرات')):'من غير تغيير'} · الوقت تقريبي</p><div>`;
-  m.legs.forEach(l=>{
-    if(l.type==='walk') h+=`<div class="mstep"><span class="b" style="background:#78909c">🚶</span><div>${l.to?'امشي لمحطة <b>'+esc(l.to.ar)+'</b>':'انزل وامشي للمكان'}<small>${fmtDist(l.m).n} ${fmtDist(l.m).u} · حوالي ${fmtMin(l.m*1.3/1.25)}</small></div></div>`;
-    else if(l.type==='ride') h+=`<div class="mstep">${badge(l.line)}<div>اركب <b>${l.line.label}</b> اتجاه <b>${esc(l.dir)}</b><small>من ${esc(l.from.ar)} لـ ${esc(l.to.ar)} · ${AR(l.n)} ${l.n<=10&&l.n>2?'محطات':'محطة'}</small></div></div>`;
-    else h+=`<div class="mstep">${badge(l.toLine)}<div>في <b>${esc(l.at.ar)}</b> غيّر لـ <b>${l.toLine.label}</b><small>اتبع اليفط جوه المحطة</small></div></div>`;
+  if(m.loading) return `<h2>بشوف أحسن مواصلات…</h2><p class="sub">مترو وأتوبيسات وميكروباصات</p>`;
+  if(m.err) return `<h2>بيانات المواصلات مش متاحة دلوقتي</h2><p class="sub">جرّب كمان شوية</p><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+  if(!m.opts.length) return `<h2>ملقتش مواصلات قريبة</h2><p class="sub">مفيش محطة قريبة منك أو من المكان اللي رايحه (أكتر من ١٫٥ كيلو). جرّب العربية أو التاكسي.</p><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+  let h='';
+  if(m.direct<m.opts[0].sec) h+=`<p class="sub" style="background:#e8f5e9;padding:8px 10px;border-radius:10px">المكان قريب: المشي ${fmtMin(m.direct)} بس 🚶</p>`;
+  h+=`<div class="topts">`+m.opts.map((o,i)=>`<button class="rt ${i===m.sel?'sel':''}" data-o="${i}"><div style="flex:1"><div class="t">${fmtMin(o.sec)}</div><div class="d" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${o.legs.filter(l=>l.type==='ride').map(l=>rideBadge(l.r)).join('<span style="color:#999">›</span>')}<span>· مشي ${fmtDist(o.walk).n} ${fmtDist(o.walk).u}</span></div></div><span class="tag ${i?'b':''}">${i===0?'الأنسب':(o.rides<m.opts[0].rides?'تغيير أقل':'اختيار تاني')}</span></button>`).join('')+`</div>`;
+  const o=m.opts[m.sel];
+  o.legs.forEach(l=>{
+    if(l.type==='walk'){ if(l.m<40&&!l.toDest) return; h+=`<div class="mstep"><span class="b" style="background:#90a4ae">🚶</span><div>${l.toDest?'انزل وامشي للمكان':(l.xfer?'امشي لمحطة <b>'+esc(l.to.name)+'</b> عشان تغيّر':'امشي لمحطة <b>'+esc(l.to.name)+'</b>')}<small>${fmtDist(l.m).n} ${fmtDist(l.m).u} · حوالي ${fmtMin(l.m*1.3/1.25)}</small></div></div>`; }
+    else h+=`<div class="mstep">${rideBadge(l.r)}<div>اركب <b>${rideName(l.r)}</b> ${l.r.head?'اتجاه <b>'+esc(l.r.head)+'</b>':''}<small>${l.r.title?esc(l.r.title)+'<br>':''}من <b>${esc(l.from.name)}</b> لـ <b>${esc(l.to.name)}</b> · ${AR(l.n)} ${l.n<=10&&l.n>2?'محطات':'محطة'} · ${fmtMin(l.t)}</small></div></div>`;
   });
-  return h+`</div><button class="big green" id="mWalk">🚶 وديني لمحطة ${esc((m.legs[0].to||{}).ar||'')}</button><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+  const first=o.legs[0].type==='walk'&&o.legs[0].to?o.legs[0]:null;
+  return h+`<p class="small">الوقت تقريبي ومحسوب فيه الانتظار. بيانات الأتوبيسات والميكروباصات من Transport for Cairo.</p>`+(first?`<button class="big green" id="mWalk">🚶 وديني لمحطة ${esc(first.to.name)}</button>`:'')+`<div class="row"><button class="big gray" id="back">رجوع</button></div>`;
 }
 async function metroWalk(){
-  const st=S.metro&&S.metro.legs[0].to; if(!st) return;
-  const dest=S.place; S.tmode='walk';
-  try{ const rs=await getRoutes([S.pos.lon,S.pos.lat],st.ll,'walk'); S.routes=rs; S.sel=0; S.place={name:'محطة '+st.ar,ll:st.ll,e:'Ⓜ',after:dest}; startNav(false); }
+  const o=S.metro&&S.metro.opts&&S.metro.opts[S.metro.sel]; const w=o&&o.legs[0].type==='walk'&&o.legs[0].to?o.legs[0]:null; if(!w) return;
+  const st=w.to, dest=S.place; S.tmode='walk';
+  try{ const rs=await getRoutes([S.pos.lon,S.pos.lat],st.ll,'walk'); S.routes=rs; S.sel=0; S.place={name:'محطة '+st.name,ll:st.ll,e:'🚏',after:dest}; startNav(false); }
   catch(e){ toast('النت بطيء، جرّب تاني'); }
 }
+
 /* مشي وعجلة */
 async function getRoutesSoft(from,to,mode){
   const costing=mode==='walk'?'pedestrian':'bicycle';
@@ -713,9 +767,10 @@ async function getRoutesSoft(from,to,mode){
   const j=await r.json(); if(!j.routes) throw 0;
   return j.routes.map(rt=>({rt, line:decode6(rt.geometry), steps:rt.legs[0].steps}));
 }
-const TMODES=[['car','🚗','عربية'],['metro','🚇','مترو'],['walk','🚶','مشي'],['bike','🚲','عجلة']];
+const TMODES=[['car','🚗','عربية'],['metro','🚌','مواصلات'],['walk','🚶','مشي'],['bike','🚲','عجلة']];
 async function planTo(r, mode){
   if(mode) S.tmode=mode; if(!S.tmode) S.tmode='car';
+  metroMk.forEach(m=>m.remove()); metroMk.length=0;
   if(S.tmode==='metro') return planMetro(r);
   if(!S.pos){ toast('مستني الـ GPS يعرف مكانك…'); speak('ثانية واحدة، بدوّر على مكانك'); return; }
   S.mode='routes'; S.routes=[]; renderSheet();
@@ -959,7 +1014,7 @@ function renderSheet(){
     const r=S.place, d=S.pos?dist([S.pos.lon,S.pos.lat],r.ll):null;
     h+=`<h2>${r.e||'📍'} ${esc(r.name)}</h2><p class="sub">${esc(r.sub||'')}${d?' · '+fmtDist(d).n+' '+fmtDist(d).u:''}</p>
       <button class="big green" id="pGo">🚗 يلا بينا</button>
-      <div class="row"><button class="big gray" id="pMetro">🚇 بالمترو</button><button class="big gray" id="pWalk">🚶 مشي</button></div>
+      <div class="row"><button class="big gray" id="pMetro">🚌 مواصلات</button><button class="big gray" id="pWalk">🚶 مشي</button></div>
       <div class="row"><button class="big gray" id="pTaxi">🚕 اطلب عربية</button><button class="big gray" id="back">رجوع</button></div>`;
   } else if(S.mode==='routes'){
     h+=`<div class="modes">${TMODES.map(([k,e,l])=>`<button class="mchip ${S.tmode===k?'on':''}" data-m="${k}"><span>${e}</span>${l}</button>`).join('')}</div>`;
@@ -980,6 +1035,7 @@ function renderSheet(){
   sh.querySelectorAll('.rt[data-i]').forEach(b=>b.onclick=()=>{ S.sel=+b.dataset.i; drawRoutes(); renderSheet(); });
   on('hTaxi',()=>openTaxi(null)); on('hRep',openReport);
   on('hVoice',()=>{ S.voice=!S.voice; renderSheet(); if(S.voice) speak('أنا معاك'); });
+  sh.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ S.metro.sel=+b.dataset.o; drawTransit(); renderSheet(); });
   sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ if(S.tmode!==b.dataset.m){ S.tmode=b.dataset.m; planTo(S.place); } });
   on('mWalk',()=>metroWalk());
   on('pGo',()=>planTo(S.place,'car')); on('pMetro',()=>planTo(S.place,'metro')); on('pWalk',()=>planTo(S.place,'walk')); on('pTaxi',()=>openTaxi(S.place)); on('retry',()=>planTo(S.place));
