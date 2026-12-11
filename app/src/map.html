@@ -159,14 +159,14 @@ let VOICE=null; fetch('voice/index.json',{cache:'no-cache'}).then(r=>r.json()).t
 const vAudio=new Audio(); const vq=[]; let vBusy=false;
 function vKey(t){ return String(t).replace(/[\u064B-\u0652]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim(); }
 function vSegs(t){ const out=[]; vKey(t).split('، ').forEach(x=>{ x=x.trim(); const pre='وبعدها على طول '; if(x.startsWith(pre)){ out.push(pre.trim()); x=x.slice(pre.length);} if(x) out.push(x); }); return out; }
-function vNext(){ if(vBusy||!vq.length) return; vBusy=true; vAudio.src=vq.shift(); vAudio.play().catch(()=>{ vBusy=false; vq.length=0; }); }
+function vNext(){ if(vBusy||!vq.length) return; vBusy=true; vAudio.muted=false; vAudio.src=vq.shift(); vAudio.play().catch(()=>{ vBusy=false; vq.length=0; }); }
 vAudio.onended=vAudio.onerror=()=>{ vBusy=false; vNext(); };
 function voiceMin(sec){ const m=Math.max(1,Math.round(sec/60)); return m<=60?m:Math.min(180,Math.round(m/5)*5); }
 /* الآيفون محتاج أول لمسة عشان يسمح بالصوت */
-document.addEventListener('touchend',function un(){ document.removeEventListener('touchend',un); try{ vAudio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().catch(()=>{}); }catch(e){} },{passive:true});
+['touchend','click'].forEach(ev=>document.addEventListener(ev,function un(){ if(vAudio.dataset.ok) return; vAudio.dataset.ok=1; try{ const f=VOICE&&VOICE['ماشي']; if(!f) { vAudio.dataset.ok=''; return; } vAudio.muted=true; vAudio.src='voice/'+f; vAudio.play().then(()=>{ vAudio.pause(); vAudio.muted=false; }).catch(()=>{ vAudio.muted=false; vAudio.dataset.ok=''; }); }catch(e){} },{passive:true}));
 function speak(text, urgent){
   if(!S.voice) return;
-  if(VOICE){ const ss=vSegs(text); if(ss.length && ss.every(x=>VOICE[x])){ if(urgent){ vq.length=0; vAudio.pause(); vBusy=false; } vq.push(...ss.map(x=>'voice/'+VOICE[x])); vNext(); return; } }
+  if(VOICE){ const ss=vSegs(text); if(!ss.every(x=>VOICE[x])) console.log('voice missing',ss.filter(x=>!VOICE[x])); if(ss.length && ss.every(x=>VOICE[x])){ if(urgent){ vq.length=0; vAudio.pause(); vBusy=false; } vq.push(...ss.map(x=>'voice/'+VOICE[x])); vNext(); return; } }
   if(RN) return toNative({type:'speak', text, urgent:!!urgent});
   try{ const u=new SpeechSynthesisUtterance(sayEg(text)); u.lang='ar-EG'; u.voice=pickVoice(); u.rate=0.95; if(urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){}
 }
