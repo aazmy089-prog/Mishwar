@@ -155,8 +155,13 @@ function toNative(m){ if(m.type==='keepAwake'){ try{ if(m.on){ navigator.wakeLoc
 function speak(text, urgent){
   if(!S.voice) return;
   if(RN) return toNative({type:'speak', text, urgent:!!urgent});
-  try{ const u=new SpeechSynthesisUtterance(text); u.lang='ar-EG'; const vs=speechSynthesis.getVoices(); u.voice=vs.find(v=>/^ar[-_]EG/i.test(v.lang))||vs.find(v=>/^ar/i.test(v.lang))||null; if(urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){}
+  try{ const u=new SpeechSynthesisUtterance(sayEg(text)); u.lang='ar-EG'; u.voice=pickVoice(); u.rate=0.95; if(urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){}
 }
+function pickVoice(){ const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang)); const sc=v=>(/EG/i.test(v.lang)?100:0)+(/premium|enhanced|neural|natural/i.test(v.name+v.voiceURI)?20:0)+(/Majed|Maged|Laila|Tarik|Mariam/i.test(v.name)?5:0); return vs.sort((a,b)=>sc(b)-sc(a))[0]||null; }
+/* تشكيل بسيط عشان الصوت ينطق الكلام بالمصري مش بالفصحى */
+const EG_SAY=[[/دلوقتي/g,'دِلْوَقْتِي'],[/حوالي/g,'حَوَالِي'],[/شوية/g,'شُوَيَّة'],[/يا صاحبي/g,'يا صَاحْبِي'],[/خلّي|خلي/g,'خَلِّي'],[/اطلع/g,'اِطْلَع'],[/انزل/g,'اِنْزِل'],[/خش/g,'خُشّ'],[/لف/g,'لِفّ'],[/يمين/g,'يِمِين'],[/شمال/g,'شِمَال'],[/على طول/g,'عَلَى طُول'],[/الكوبري/g,'الكُوبْرِي'],[/كوبري/g,'كُوبْرِي'],[/تحت/g,'تَحْت'],[/بعدها/g,'بَعْدَهَا'],[/ماشي/g,'مَاشِي'],[/براحة/g,'بِرَاحَة'],[/تقريباً/g,'تَقْرِيبًا'],[/ثانية/g,'ثَانْيَة'],[/أظبطلك/g,'أَظَبَّطْلَك'],[/عربية/g,'عَرَبِيَّة'],[/شكلك/g,'شَكْلَك'],[/خدت/g,'خَدْت'],[/اتغير/g,'اِتْغَيَّر'],[/هو/g,'هُوَّ'],[/المشوار/g,'المِشْوَار'],[/دقيقة/g,'دِقِيقَة'],[/متر/g,'مِتْر'],[/كيلو/g,'كِيلُو'],[/مطب/g,'مَطَبّ'],[/كمين/g,'كَمِين'],[/إشارة/g,'إِشَارَة'],[/خلّيك|خليك/g,'خَلِّيك'],[/حارة/g,'حَارَة'],[/لفّة|لفة/g,'لَفَّة'],[/هلاقيلك/g,'هَلَاقِيلَك'],[/بدوّر/g,'بَدَوَّر'],[/معاك/g,'مَعَاك'],[/تسلم يا كبير/g,'تِسْلَم يا كبير'],[/سجلتها/g,'سَجِّلْتَهَا'],[/هنصلح/g,'هَنْصَلَّح']];
+const EG_RX=EG_SAY.map(([r,v])=>[new RegExp('(^|[^\\u0621-\\u065F])('+r.source.trim()+')(?![\\u0621-\\u065F])','g'),v.trim()]);
+function sayEg(t){ return EG_RX.reduce((x,[r,v])=>x.replace(r,(m,a)=>a+v),t); }
 let toastT;
 function toast(t,ms){ const el=$('toast'); el.textContent=t; el.classList.remove('hide'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.add('hide'),ms||2600); }
 function $(id){ return document.getElementById(id); }
@@ -485,6 +490,7 @@ async function search(q){
 
 /* nearby by category (Overpass) */
 const CATS={fuel:['⛽','بنزينة','amenity=fuel'],pharmacy:['💊','صيدلية','amenity=pharmacy'],hospital:['🏥','مستشفى','amenity=hospital'],atm:['🏧','ATM','amenity=atm'],food:['🍽️','أكل','amenity~"^(restaurant|fast_food|cafe)$"'],parking:['🅿️','ركنة','amenity=parking']};
+const TT_CAT={fuel:'7311',pharmacy:'9565',hospital:'7321',atm:'7397',food:'7315,9376',parking:'7369,7313'};
 const nearMk=[];
 async function nearby(cat){
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray(); const [e,label,f]=CATS[cat];
@@ -493,7 +499,11 @@ async function nearby(cat){
   const filt=f.includes('~')?`[${f.replace('~','~')}]`:`[${k}=${v}]`;
   try{
     let items;
-    if(HERE_KEY){
+    if(TT_KEY){
+      const j=await fetchT(`https://api.tomtom.com/search/2/nearbySearch/.json?key=${TT_KEY}&lat=${c[1]}&lon=${c[0]}&radius=5000&limit=25&language=ar&categorySet=${TT_CAT[cat]}`,{},6000).then(r=>r.json());
+      items=(j.results||[]).filter(i=>i.position).map(i=>{ const ll=[i.position.lon,i.position.lat]; const a=i.address||{};
+        return {name:(i.poi&&i.poi.name)||label, sub:[a.streetName,a.municipalitySubdivision].filter(Boolean).join('، '), ll, e, d:dist(c,ll)}; }).sort((a,b)=>a.d-b.d).slice(0,15);
+    } else if(HERE_KEY){
       const j=await fetchT(`https://browse.search.hereapi.com/v1/browse?at=${c[1]},${c[0]}&categories=${HERE_CAT[cat]}&lang=ar&limit=20&apiKey=${HERE_KEY}`,{},6000).then(r=>r.json());
       items=(j.items||[]).filter(i=>i.position).map(i=>Object.assign(hereItem(i,c),{e})).sort((a,b)=>a.d-b.d).slice(0,15);
     } else {
