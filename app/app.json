@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "مشوار",
+    "slug": "mishwar",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": { "NSLocationWhenInUseUsageDescription": "مشوار محتاج مكانك عشان يوصلك ويقولك السرعة المسموحة." }
+    },
+    "android": {
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+    }
+  }
+}
