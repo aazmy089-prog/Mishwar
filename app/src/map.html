@@ -152,8 +152,19 @@ h2{margin:4px 0 6px;font-size:21px}
 /* ================== bridge to the phone ================== */
 const RN = null; /* GPS والصوت من الموبايل نفسه جوه الـ WebView (بيشتغل في Expo Go على الآيفون والأندرويد) */
 function toNative(m){ if(m.type==='keepAwake'){ try{ if(m.on){ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{window._wl=l;}).catch(()=>{}); } else if(window._wl){ window._wl.release(); window._wl=null; } }catch(e){} } }
+/* صوت مشوار الثابت: جمل متسجلة بصوت بنت مصري (voice/*.mp3) نفس الصوت على كل الموبايلات */
+let VOICE=null; fetch('voice/index.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{VOICE=j;}).catch(()=>{});
+const vAudio=new Audio(); const vq=[]; let vBusy=false;
+function vKey(t){ return String(t).replace(/[\u064B-\u0652]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim(); }
+function vSegs(t){ const out=[]; vKey(t).split('، ').forEach(x=>{ x=x.trim(); const pre='وبعدها على طول '; if(x.startsWith(pre)){ out.push(pre.trim()); x=x.slice(pre.length);} if(x) out.push(x); }); return out; }
+function vNext(){ if(vBusy||!vq.length) return; vBusy=true; vAudio.src=vq.shift(); vAudio.play().catch(()=>{ vBusy=false; vq.length=0; }); }
+vAudio.onended=vAudio.onerror=()=>{ vBusy=false; vNext(); };
+function voiceMin(sec){ const m=Math.max(1,Math.round(sec/60)); return m<=60?m:Math.min(180,Math.round(m/5)*5); }
+/* الآيفون محتاج أول لمسة عشان يسمح بالصوت */
+document.addEventListener('touchend',function un(){ document.removeEventListener('touchend',un); try{ vAudio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().catch(()=>{}); }catch(e){} },{passive:true});
 function speak(text, urgent){
   if(!S.voice) return;
+  if(VOICE){ const ss=vSegs(text); if(ss.length && ss.every(x=>VOICE[x])){ if(urgent){ vq.length=0; vAudio.pause(); vBusy=false; } vq.push(...ss.map(x=>'voice/'+VOICE[x])); vNext(); return; } }
   if(RN) return toNative({type:'speak', text, urgent:!!urgent});
   try{ const u=new SpeechSynthesisUtterance(sayEg(text)); u.lang='ar-EG'; u.voice=pickVoice(); u.rate=0.95; if(urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){}
 }
@@ -262,7 +273,8 @@ function snap(line, cum, p, from, to){
 function fmtDist(m){
   if(m<1000){ const r=m<100?Math.round(m/10)*10:Math.round(m/50)*50; return {n:AR(r), u:'متر', say:r+' متر'}; }
   const km=m/1000; const r=km<10?Math.round(km*10)/10:Math.round(km);
-  let say = r===1?'كيلو':(r===1.5?'كيلو ونص':(r===2?'٢ كيلو':r+' كيلو'));
+  const v=km<10?Math.max(1,Math.round(km*2)/2):(km<30?Math.round(km):Math.min(100,Math.round(km/5)*5));
+  const say = v===1?'كيلو':(v===1.5?'كيلو ونص':(Math.floor(v)+' كيلو'+(v%1?' ونص':'')));
   return {n:AR(r), u:'كم', say};
 }
 function fmtMin(s){ const m=Math.round(s/60); if(m<60) return AR(Math.max(1,m))+' دقيقة'; return AR(Math.floor(m/60))+' س '+AR(m%60)+' د'; }
@@ -342,7 +354,7 @@ function updateSpeed(){
     if(!S.overSince) S.overSince=Date.now();
     if(Date.now()-S.overSince>3000 && Date.now()-S.lastOverWarn>45000){
       S.lastOverWarn=Date.now();
-      speak('براحة شوية يا صاحبي، السرعة هنا '+S.limit+(S.limitGuess?' تقريباً':''), true);
+      speak('براحة شوية يا صاحبي، السرعة هنا '+Math.round(S.limit/5)*5+(S.limitGuess?' تقريباً':''), true);
     }
   } else S.overSince=0;
 }
@@ -584,7 +596,8 @@ function phrase(step, prev){
   else if(mod==='right'||mod==='left'){ ins='خش '+sd+onto; icon=mod; }
   else if(mod==='slight right'||mod==='slight left'){ ins='ميّل '+sd+onto; icon=mod; }
   else { ins='كمّل على طول'+onto; icon='straight'; }
-  return {ins, bridge, icon};
+  let say=ins; if(name){ say=say.split(' ('+name+')').join(''); if(onto&&say.endsWith(onto)) say=say.slice(0,-onto.length); }
+  return {ins, say, bridge, icon};
 }
 const ARROWS={
   straight:'M60 108 V30 M36 52 L60 26 L84 52',
@@ -636,7 +649,7 @@ function startNav(sim){
   map.setPadding({top:window.innerHeight*0.46,bottom:90,left:0,right:0});
   toNative({type:'keepAwake',on:true});
   if(sim){ startSim(); } else {
-    const p0=phrase(x.steps[0]); speak(p0.ins+'، والمشوار حوالي '+Math.max(1,Math.round(x.rt.duration/60))+' دقيقة');
+    const p0=phrase(x.steps[0]); speak(p0.say+'، والمشوار حوالي '+voiceMin(x.rt.duration)+' دقيقة');
   }
   navTick();
 }
@@ -694,11 +707,11 @@ function navTick(){
   /* voice: early (depends on speed), near, now */
   const v=Math.max(p.speed||0,8), far=Math.min(1200,Math.max(400,v*25)), mid=Math.max(120,v*9);
   const key=i+':';
-  if(step.maneuver.type==='arrive'){ if(toTurn<40 && !N.said[key+'a']){ N.said[key+'a']=1; speak(ph.ins); setTimeout(()=>{ if(S.mode==='nav') endNav(); },6000);} }
+  if(step.maneuver.type==='arrive'){ if(toTurn<40 && !N.said[key+'a']){ N.said[key+'a']=1; speak(ph.say); setTimeout(()=>{ if(S.mode==='nav') endNav(); },6000);} }
   else {
-    if(toTurn<=far && toTurn>mid+50 && !N.said[key+'f']){ N.said[key+'f']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.ins); }
-    else if(toTurn<=mid && toTurn>35 && !N.said[key+'m']){ N.said[key+'m']=1; N.said[key+'f']=1; speak(ph.ins+(nx&&(N.stepStart[i+1]-N.stepStart[i])<200?'، وبعدها على طول '+phrase(nx,step).ins:'')); }
-    else if(toTurn<=35 && !N.said[key+'n']){ N.said[key+'n']=1; N.said[key+'m']=1; N.said[key+'f']=1; if(step.maneuver.type!=='depart') speak('دلوقتي، '+ph.ins.split(' على ')[0]); }
+    if(toTurn<=far && toTurn>mid+50 && !N.said[key+'f']){ N.said[key+'f']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say); }
+    else if(toTurn<=mid && toTurn>35 && !N.said[key+'m']){ N.said[key+'m']=1; N.said[key+'f']=1; speak(ph.say+(nx&&(N.stepStart[i+1]-N.stepStart[i])<200?'، وبعدها على طول '+phrase(nx,step).say:'')); }
+    else if(toTurn<=35 && !N.said[key+'n']){ N.said[key+'n']=1; N.said[key+'m']=1; N.said[key+'f']=1; if(step.maneuver.type!=='depart') speak('دلوقتي، '+ph.say); }
   }
   /* camera follows the driver */
   if(S.follow){
