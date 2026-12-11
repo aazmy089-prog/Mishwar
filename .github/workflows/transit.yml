@@ -2,7 +2,7 @@ name: Build transit data
 on:
   push:
     branches: [main]
-    paths: ['transit/build_metro.py', 'transit/build_bus.py', '.github/workflows/transit.yml']
+    paths: ['transit/build_osm.py', '.github/workflows/transit.yml']
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * 1'
@@ -13,10 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 transit/build_metro.py
-      - run: python3 transit/build_bus.py
+      - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - run: curl -sSfL -o /tmp/egypt.pbf https://download.geofabrik.de/africa/egypt-latest.osm.pbf && ls -lh /tmp/egypt.pbf
+      - run: osmium tags-filter /tmp/egypt.pbf r/route=subway,light_rail,monorail,bus,minibus,share_taxi,trolleybus -o /tmp/transit.osm --overwrite && ls -lh /tmp/transit.osm
+      - run: python3 transit/build_osm.py /tmp/transit.osm
       - run: |
           git config user.name "mishwar-bot"
           git config user.email "mishwar-bot@users.noreply.github.com"
-          git add transit/metro.json transit/bus.json
-          git diff --cached --quiet || (git commit -m "Update metro data" && git pull --rebase && git push)
+          git add transit/*.json
+          git diff --cached --quiet || (git commit -m "Update transit data" && git pull --rebase && git push)
