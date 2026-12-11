@@ -2,7 +2,7 @@ name: Build transit data
 on:
   push:
     branches: [main]
-    paths: ['transit/build_osm.py', '.github/workflows/transit.yml']
+    paths: ['transit/build_osm.py', 'transit/build_gtfs.py', '.github/workflows/transit.yml']
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * 1'
@@ -17,6 +17,9 @@ jobs:
       - run: curl -sSfL -o /tmp/egypt.pbf https://download.geofabrik.de/africa/egypt-latest.osm.pbf && ls -lh /tmp/egypt.pbf
       - run: osmium tags-filter /tmp/egypt.pbf r/route=subway,light_rail,monorail,bus,minibus,share_taxi,trolleybus -o /tmp/transit.osm --overwrite && ls -lh /tmp/transit.osm
       - run: python3 transit/build_osm.py /tmp/transit.osm
+      - run: |
+          curl -sSfL -o /tmp/cairo_gtfs.zip "https://files.mobilitydatabase.org/mdb-3355/latest.zip" || curl -sSfL -o /tmp/cairo_gtfs.zip "https://files.mobilitydatabase.org/mdb-3355/mdb-3355-202607092128/mdb-3355-202607092128.zip"
+          ls -lh /tmp/cairo_gtfs.zip && python3 transit/build_gtfs.py /tmp/cairo_gtfs.zip
       - run: |
           git config user.name "mishwar-bot"
           git config user.email "mishwar-bot@users.noreply.github.com"
