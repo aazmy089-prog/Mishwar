@@ -7,6 +7,16 @@ def rd(n):
     if n not in z.namelist(): return []
     return list(csv.DictReader(io.TextIOWrapper(z.open(n), encoding='utf-8-sig')))
 print('files', z.namelist())
+TR = defaultdict(dict); trc = Counter()
+for t in rd('translations.txt'):
+    trc[(t.get('table_name'), t.get('field_name'), t.get('language'))] += 1
+    if not (t.get('language') or '').lower().startswith('ar'): continue
+    key = t.get('record_id') or t.get('field_value') or ''
+    TR[(t.get('table_name'), t.get('field_name'))][key] = t.get('translation', '')
+print('translations', trc.most_common(12))
+def tr(table, field, rec_id, val):
+    d = TR.get((table, field), {})
+    return d.get(rec_id) or d.get(val) or val
 ag = {a.get('agency_id', ''): a.get('agency_name', '') for a in rd('agency.txt')}
 print('agencies', ag)
 routes = {r['route_id']: r for r in rd('routes.txt')}
@@ -30,7 +40,7 @@ for t in trips:
 sidx, S = {}, []
 def si(sid):
     if sid not in sidx:
-        s = stops[sid]; sidx[sid] = len(S); S.append([round(float(s['stop_lon']), 5), round(float(s['stop_lat']), 5), s.get('stop_name', '')])
+        s = stops[sid]; sidx[sid] = len(S); S.append([round(float(s['stop_lon']), 5), round(float(s['stop_lat']), 5), tr('stops', 'stop_name', sid, s.get('stop_name', ''))])
     return sidx[sid]
 def dist(a, b):
     R = 6371000; t = math.pi / 180
@@ -47,8 +57,8 @@ for (rid, d), (t, seq) in best.items():
         tt = acc
     else: tt = [v - tt[0] for v in tt]
     hw = sorted(freq.get(t['trip_id'], [])); hw = hw[len(hw)//2] if hw else 0
-    R.append({'n': r.get('route_short_name', ''), 'l': r.get('route_long_name', ''), 'a': ag.get(r.get('agency_id', ''), r.get('agency_id', '')),
-              't': int(r.get('route_type') or 3), 'h': t.get('trip_headsign', ''), 'hw': hw, 's': ids, 'tt': [int(v) for v in tt]})
+    R.append({'n': tr('routes', 'route_short_name', rid, r.get('route_short_name', '')), 'l': tr('routes', 'route_long_name', rid, r.get('route_long_name', '')), 'id': rid, 'a': ag.get(r.get('agency_id', ''), r.get('agency_id', '')),
+              't': int(r.get('route_type') or 3), 'h': tr('trips', 'trip_headsign', t['trip_id'], t.get('trip_headsign', '')), 'hw': hw, 's': ids, 'tt': [int(v) for v in tt]})
 out = {'source': 'Transport for Cairo (CC BY-NC-SA)', 'built': time.strftime('%Y-%m-%d'), 'agencies': sorted(set(r['a'] for r in R)), 'stops': S, 'routes': R}
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pt.json')
 json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
