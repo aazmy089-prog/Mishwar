@@ -27,7 +27,26 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #top{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;z-index:5}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:30px;height:58px;padding:0 10px 0 18px;box-shadow:0 2px 12px #0002}
 .search input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:19px;color:var(--ink);min-width:0}
-.search .ic.on{background:#e53935!important;animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.12)}}
+.mic{width:48px;height:48px;border:0;border-radius:50%;background:none;display:grid;place-items:center;flex:none}.mic:active{background:#eef2f7}
+#vo{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 18px);animation:voIn .18s ease-out}
+@keyframes voIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#voX{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:14px;width:46px;height:46px;border:0;border-radius:50%;background:#f1f3f6;font-size:20px;color:#333}
+#voHint{margin-top:70px;font-size:26px;font-weight:700;color:#5d6875;text-align:center}
+#voText{min-height:110px;margin-top:18px;font-size:30px;line-height:1.35;font-weight:700;color:#16202b;text-align:center;max-width:560px}
+#voChips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+#voChips button{border:1px solid #dfe3e8;background:#fff;border-radius:22px;padding:10px 14px;font:inherit;font-size:16px;color:#16202b}
+#voMicWrap{position:relative;width:200px;height:200px;margin-top:auto;display:grid;place-items:center}
+#voMic{position:relative;z-index:2;width:104px;height:104px;border-radius:50%;border:0;background:linear-gradient(135deg,#1e88e5,#1565c0);box-shadow:0 10px 30px #1565c055;display:grid;place-items:center;transition:transform .15s}
+#voMic:active{transform:scale(.94)}
+#vo .ring{position:absolute;inset:48px;border-radius:50%;background:#1e88e5;opacity:0}
+#vo.listen .ring{animation:ring 1.8s ease-out infinite}#vo.listen .r2{animation-delay:.6s}#vo.listen .r3{animation-delay:1.2s}
+#vo.talk .ring{animation-duration:.9s}
+@keyframes ring{0%{transform:scale(1);opacity:.35}100%{transform:scale(1.9);opacity:0}}
+#vo.idle #voMic{background:#9aa5b1;box-shadow:none}
+#voFoot{margin-top:14px;font-size:15px;color:#5d6875;text-align:center}
+#voKb{margin-top:10px;border:0;background:none;font:inherit;font-size:16px;color:#1565c0;padding:8px}
+.modes{display:flex;gap:6px;margin:0 0 10px}.mchip{flex:1;border:0;border-radius:14px;background:#eef1f5;font:inherit;font-size:15px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px}.mchip span{font-size:22px}.mchip.on{background:#1565c0;color:#fff}
+.mstep{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee;font-size:16px}.mstep .b{min-width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700}.mstep small{display:block;color:#666;font-size:13px}
 .search .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px}
 #results{margin-top:8px;background:var(--card);border-radius:18px;box-shadow:0 4px 16px #0002;max-height:55vh;overflow:auto}
 .res{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:right}
@@ -108,11 +127,24 @@ h2{margin:4px 0 6px;font-size:21px}
     <span style="font-size:22px">🔎</span>
     <input id="q" placeholder="رايح فين؟" autocomplete="off" enterkeyhint="search">
     <button class="ic hide" id="qx" aria-label="امسح">✕</button>
-    <button class="ic" id="qmic" aria-label="دوّر بالصوت" style="background:#1565c0;color:#fff;width:46px;height:46px">🎤</button>
+    <button class="mic" id="qmic" aria-label="دوّر بالصوت"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#4285F4"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" fill="none" stroke="#34A853" stroke-width="2" stroke-linecap="round"/><path d="M12 18v3.2" stroke="#FBBC04" stroke-width="2" stroke-linecap="round"/><path d="M8.6 21.4h6.8" stroke="#EA4335" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
   <div id="results" class="hide"></div>
 </div>
 
+<div id="vo" class="hide" role="dialog" aria-label="البحث بالصوت">
+  <button id="voX" aria-label="اقفل">✕</button>
+  <div id="voHint">اتكلم… أنا سامعك</div>
+  <div id="voText"></div>
+  <div id="voChips">
+    <button data-say="أقرب بنزينة">⛽ أقرب بنزينة</button><button data-say="أقرب صيدلية">💊 أقرب صيدلية</button>
+    <button data-say="أقرب مستشفى">🏥 أقرب مستشفى</button><button data-say="أقرب ATM">🏧 أقرب ATM</button>
+  </div>
+  <div id="voMicWrap"><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+    <button id="voMic" aria-label="اتكلم"><svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M12 18v3.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8.6 21.4h6.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <div id="voFoot">قول مثلًا: "ودّيني سيتي ستارز" أو "شارع ابن البطريق التجمع الأول"</div>
+  <button id="voKb">⌨️ اكتب بدل ما تتكلم</button>
+</div>
 <div id="side">
   <button class="fab" id="bLayer" aria-label="قمر صناعي">🛰️</button>
   <button class="fab" id="b3d" aria-label="ثلاثي الأبعاد">3D</button>
@@ -354,7 +386,7 @@ function updateSpeed(){
   $('cur').classList.toggle('over',!!over);
   if(over){
     if(!S.overSince) S.overSince=Date.now();
-    if(Date.now()-S.overSince>3000 && Date.now()-S.lastOverWarn>45000){
+    if(!(S.mode==="nav"&&S.tmode&&S.tmode!=="car") && Date.now()-S.overSince>3000 && Date.now()-S.lastOverWarn>45000){
       S.lastOverWarn=Date.now();
       speak('براحة شوية يا صاحبي، السرعة هنا '+Math.round(S.limit/5)*5+(S.limitGuess?' تقريباً':''), true);
     }
@@ -452,25 +484,45 @@ const qEl=$('q'); let qT, qSeq=0;
 qEl.addEventListener('input',()=>{ $('qx').classList.toggle('hide',!qEl.value); clearTimeout(qT); qT=setTimeout(()=>search(qEl.value.trim()),300); });
 qEl.addEventListener('keydown',e=>{ if(e.key==='Enter'){ clearTimeout(qT); search(qEl.value.trim()); qEl.blur(); }});
 $('qx').onclick=()=>{ qEl.value=''; $('qx').classList.add('hide'); $('results').classList.add('hide'); };
-/* ================== البحث بالصوت ================== */
+/* ================== البحث بالصوت (شاشة استماع زي التطبيقات الكبيرة) ================== */
 function cleanSpoken(t){
   return t.replace(/[.،؟?!]/g,' ').replace(/^\s*(يا\s*مشوار\s*)?/,'')
    .replace(/^(لو سمحت\s*)?(ممكن\s*)?(دور|دوّر|ابحث|ابحثلي|دورلي|دوّرلي|شوف|هات|وديني|ودّيني|خدني|روحني|عايز اروح|عاوز اروح|عايزة اروح|انا رايح|رايح|اروح)(\s*(لي|لى|ليا))?(\s*(عن|على|علي|ل|لـ|إلى|الى|في))?\s+/,'')
    .replace(/\s+/g,' ').trim();
 }
+const NEAR_WORDS=[[/بنزين|محطة وقود|بنزينه/,'fuel'],[/صيدلي/,'pharmacy'],[/مستشف/,'hospital'],[/atm|ايه تي ام|ماكينة فلوس|صراف/i,'atm'],[/مطعم|اكل|أكل|كافيه|قهوة/,'food'],[/ركن|جراج|باركنج/,'parking']];
+function voiceIntent(t){ if(/(اقرب|أقرب|قريب|جنبي|حواليا)/.test(t)){ for(const [r,c] of NEAR_WORDS) if(r.test(t)) return {near:c}; } return {q:cleanSpoken(t)}; }
+function beep(up){ try{ const A=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()); const o=A.createOscillator(), g=A.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(up?660:880,A.currentTime); o.frequency.linearRampToValueAtTime(up?990:550,A.currentTime+.12);
+  g.gain.setValueAtTime(.0001,A.currentTime); g.gain.exponentialRampToValueAtTime(.18,A.currentTime+.02); g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+.16);
+  o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime+.18); }catch(e){} }
 (function(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; const b=$('qmic'); let rec=null, on=false;
-  b.onclick=()=>{
-    if(!SR){ qEl.value=''; qEl.focus(); toast('دوس على المايك 🎤 اللي تحت في الكيبورد وقول رايح فين',5000); return; }
-    if(on){ try{rec.stop();}catch(e){} return; }
-    rec=new SR(); rec.lang='ar-EG'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
-    let finalT='';
-    rec.onstart=()=>{ on=true; b.classList.add('on'); qEl.value=''; qEl.placeholder='قول رايح فين… 🎙️'; };
-    rec.onresult=e=>{ let t=''; for(const r of e.results){ t+=r[0].transcript; if(r.isFinal) finalT=t; } qEl.value=cleanSpoken(t); $('qx').classList.remove('hide'); };
-    rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ qEl.focus(); toast('اسمح للمايك من الإعدادات، أو دوس على مايك الكيبورد 🎤',5000); } else if(e.error==='no-speech') toast('مسمعتكش، دوس على المايك وقول تاني'); };
-    rec.onend=()=>{ on=false; b.classList.remove('on'); qEl.placeholder='رايح فين؟'; const q=cleanSpoken(finalT||qEl.value); if(q){ qEl.value=q; clearTimeout(qT); search(q); } };
-    try{ rec.start(); }catch(e){ qEl.focus(); toast('دوس على المايك 🎤 اللي تحت في الكيبورد وقول رايح فين',5000); }
-  };
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; const vo=$('vo'), tx=$('voText'), hint=$('voHint');
+  let rec=null, live=false, heard='', closeT;
+  const close=()=>{ clearTimeout(closeT); try{ rec&&rec.abort(); }catch(e){} live=false; vo.classList.add('hide'); vo.classList.remove('listen','talk','idle'); };
+  const act=t=>{ const it=voiceIntent(t); close(); if(it.near) return nearby(it.near); if(!it.q) return; qEl.value=it.q; $('qx').classList.remove('hide'); clearTimeout(qT); search(it.q); };
+  const idle=msg=>{ live=false; vo.classList.remove('listen','talk'); vo.classList.add('idle'); hint.textContent=msg; };
+  function listen(){
+    if(!SR){ idle('الموبايل ده مش بيسمح بالبحث بالصوت هنا'); tx.textContent='دوس "اكتب بدل ما تتكلم" تحت، وبعدين دوس على المايك 🎙️ اللي في الكيبورد'; return; }
+    try{ rec&&rec.abort(); }catch(e){}
+    rec=new SR(); rec.lang='ar-EG'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1; heard='';
+    rec.onstart=()=>{ live=true; beep(true); vo.classList.remove('idle'); vo.classList.add('listen'); hint.textContent='اتكلم… أنا سامعك'; tx.textContent=''; };
+    rec.onspeechstart=()=>vo.classList.add('talk');
+    rec.onresult=e=>{ let t='', fin=false; for(const r of e.results){ t+=r[0].transcript; fin=fin||r.isFinal; } heard=t; tx.textContent=t; hint.textContent=fin?'تمام، بدوّر…':'سامعك…';
+      clearTimeout(closeT); if(fin) closeT=setTimeout(()=>act(heard),450); };
+    rec.onerror=e=>{ if(e.error==='aborted') return; beep(false);
+      if(e.error==='not-allowed'||e.error==='service-not-allowed') { idle('محتاج إذن المايك'); tx.textContent='اسمح لمشوار يستخدم المايك، أو دوس "اكتب بدل ما تتكلم"'; }
+      else if(e.error==='no-speech') idle('مسمعتكش، دوس على المايك وقول تاني');
+      else if(e.error==='network') idle('النت ضعيف، جرّب تاني');
+      else idle('حصلت مشكلة، دوس على المايك تاني'); };
+    rec.onend=()=>{ vo.classList.remove('listen','talk'); if(live&&heard){ clearTimeout(closeT); act(heard); } else if(live) idle('مسمعتكش، دوس على المايك وقول تاني'); live=false; };
+    try{ rec.start(); }catch(e){ idle('دوس على المايك تاني'); }
+  }
+  $('qmic').onclick=()=>{ vo.classList.remove('hide'); tx.textContent=''; listen(); };
+  $('voMic').onclick=()=>{ if(live){ try{rec.stop();}catch(e){} } else listen(); };
+  $('voX').onclick=close;
+  $('voKb').onclick=()=>{ close(); qEl.value=''; qEl.focus(); };
+  vo.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>act(b.dataset.say));
 })();
 
 const KEY_EMOJI={fuel:'⛽',pharmacy:'💊',hospital:'🏥',clinic:'🏥',restaurant:'🍽️',cafe:'☕',fast_food:'🍔',bank:'🏦',atm:'🏧',mall:'🛍️',supermarket:'🛒',school:'🏫',university:'🎓',place_of_worship:'🕌',station:'🚇',bus_station:'🚌',aerodrome:'✈️',hotel:'🏨',police:'👮',parking:'🅿️'};
@@ -562,7 +614,9 @@ function showPlace(r){
   map.flyTo({center:r.ll,zoom:16,pitch:S.three?50:0});
   renderSheet();
 }
-async function getRoutes(from,to){
+async function getRoutes(from,to,mode){
+  mode=mode||'car';
+  if(mode!=='car') return getRoutesSoft(from,to,mode);
   const body={locations:[{lat:from[1],lon:from[0]},{lat:to[1],lon:to[0]}],costing:'auto',
     /* الطرق الواسعة أولاً: نفضّل الطرق السريعة والرئيسية ونبعد عن الحواري والسكك الضيقة */
     costing_options:{auto:{use_highways:1.0,use_living_streets:0.0,use_tracks:0.0,service_penalty:60,use_distance:0.0}},
@@ -576,12 +630,98 @@ async function getRoutes(from,to){
     const j=await r.json(); return j.routes.map(rt=>({rt, line:decode6(rt.geometry), steps:rt.legs[0].steps}));
   }
 }
-async function planTo(r){
+
+/* ================== المترو: خطوط ومحطات وتخطيط رحلة بالتغيير ================== */
+let METRO=null, metroLoad=null; const metroMk=[];
+const LINE_COL={'1':'#d32f2f','2':'#f9a825','3':'#2e7d32','4':'#1565c0'};
+function loadMetro(){ if(!metroLoad) metroLoad=fetch('transit/metro.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{ METRO=buildMetro(j); return METRO; }).catch(()=>null); return metroLoad; }
+function nAr(t){ return String(t||'').replace(/^محطة\s+/,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'').replace(/\s+/g,' ').trim(); }
+function buildMetro(j){
+  const L=(j.lines||[]).filter(l=>l.stations&&l.stations.length>2).map(l=>{ const ref=String(l.ref||'').replace(/\D/g,'')||l.ref;
+    return Object.assign({}, l, {ref, col:(l.colour&&/^#/.test(l.colour)?l.colour:(LINE_COL[ref]||'#6a1b9a')), label:(l.kind==='subway'?'الخط '+AR(ref):(l.kind==='monorail'?'المونوريل':'القطار الكهربائي'))}); });
+  const nodes=[]; L.forEach((l,li)=>l.stations.forEach((st,si)=>nodes.push({li,si,st,id:nodes.length})));
+  const adj=nodes.map(()=>[]); const idOf=(li,si)=>nodes.findIndex(n=>n.li===li&&n.si===si);
+  const base={}; let k=0; L.forEach((l,li)=>{ base[li]=k; k+=l.stations.length; });
+  L.forEach((l,li)=>{ for(let i=0;i<l.stations.length-1;i++){ const a=base[li]+i,b=a+1; const d=dist(l.stations[i].ll,l.stations[i+1].ll); const t=Math.max(90,d/9+35);
+    adj[a].push({to:b,t,ride:1}); adj[b].push({to:a,t,ride:1}); } });
+  for(const a of nodes) for(const b of nodes){ if(a.li===b.li||a.id===b.id) continue;
+    if(nAr(a.st.ar)===nAr(b.st.ar)||dist(a.st.ll,b.st.ll)<180){ const same=L[a.li].ref===L[b.li].ref; adj[a.id].push({to:b.id,t:same?150:300,xfer:1}); } }
+  return {L,nodes,adj,base};
+}
+function metroPlan(M,from,to){
+  const WALK=1.25, WAIT=240, N=M.nodes.length;
+  const direct=dist(from,to)*1.3/WALK;
+  const D=new Array(N+1).fill(Infinity), P=new Array(N+1).fill(null), done=new Array(N+1).fill(false); const END=N;
+  M.nodes.forEach(n=>{ const d=dist(from,n.st.ll); if(d<3000){ D[n.id]=d*1.3/WALK+WAIT; P[n.id]={start:1,m:d}; } });
+  for(;;){ let u=-1,b=Infinity; for(let i=0;i<=N;i++) if(!done[i]&&D[i]<b){b=D[i];u=i;} if(u<0||u===END) break; done[u]=true;
+    for(const e of M.adj[u]){ const v=D[u]+e.t; if(v<D[e.to]){ D[e.to]=v; P[e.to]={from:u,e}; } }
+    const de=dist(M.nodes[u].st.ll,to); if(de<3000){ const v=D[u]+de*1.3/WALK; if(v<D[END]){ D[END]=v; P[END]={from:u,m:de}; } } }
+  if(!isFinite(D[END])) return {none:true,direct};
+  const path=[]; let c=END; while(c!=null&&P[c]&&!P[c].start){ path.unshift({id:c,p:P[c]}); c=P[c].from; } const first=c;
+  const legs=[]; const fn=M.nodes[first]; legs.push({type:'walk',to:fn.st,m:P[first].m});
+  let cur=null;
+  for(const s of path){ if(s.id===END){ if(cur) legs.push(cur); cur=null; legs.push({type:'walk',to:null,m:s.p.m}); break; }
+    const n=M.nodes[s.id], prevN=M.nodes[s.p.from];
+    if(s.p.e.xfer){ if(cur) legs.push(cur); cur=null; legs.push({type:'xfer',at:n.st,toLine:M.L[n.li]}); continue; }
+    if(!cur){ cur={type:'ride',line:M.L[prevN.li],li:prevN.li,from:prevN.st,fi:prevN.si,to:n.st,ti:n.si,n:0,t:0}; }
+    cur.to=n.st; cur.ti=n.si; cur.n++; cur.t+=s.p.e.t; }
+  legs.filter(l=>l.type==='ride').forEach(l=>{ const st=l.line.stations; l.dir=(l.ti>l.fi?st[st.length-1]:st[0]).ar; l.coords=(l.ti>l.fi?st.slice(l.fi,l.ti+1):st.slice(l.ti,l.fi+1).reverse()).map(x=>x.ll); });
+  const out=legs.filter(l=>l.type!=='xfer'||true);
+  return {legs:out, sec:D[END], direct, xfers:out.filter(l=>l.type==='xfer').length};
+}
+async function planMetro(r){
+  S.mode='routes'; S.routes=[]; S.metro={loading:1}; renderSheet();
+  const M=await loadMetro(); if(S.tmode!=='metro') return;
+  if(!M||!M.L.length){ S.metro={err:1}; renderSheet(); return; }
+  const from=[S.pos.lon,S.pos.lat];
+  const pl=metroPlan(M,from,r.ll); S.metro=pl;
+  metroMk.forEach(m=>m.remove()); metroMk.length=0;
+  if(!pl.none){
+    const line=[from]; pl.legs.forEach(l=>{ if(l.type==='ride') line.push(...l.coords); }); line.push(r.ll);
+    S.routes=[{rt:{duration:pl.sec,distance:0},line,steps:[],metro:1}]; S.sel=0; drawRoutes();
+    pl.legs.filter(l=>l.type==='ride').forEach(l=>[l.from,l.to].forEach(st=>{ const el=document.createElement('div'); el.className='mk'; el.style.background=l.line.col; el.style.color='#fff'; el.textContent='Ⓜ'; metroMk.push(new maplibregl.Marker({element:el}).setLngLat(st.ll).addTo(map)); }));
+    const b=new maplibregl.LngLatBounds(); line.forEach(p=>b.extend(p)); map.fitBounds(b,{padding:{top:110,bottom:380,left:50,right:70},pitch:0});
+  }
+  renderSheet();
+}
+function metroSheet(){
+  const m=S.metro||{};
+  if(m.loading) return `<h2>بشوف أحسن طريق بالمترو…</h2>`;
+  if(m.err) return `<h2>بيانات المترو مش متاحة دلوقتي</h2><p class="sub">جرّب كمان شوية</p><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+  if(m.none) return `<h2>مفيش محطة مترو قريبة</h2><p class="sub">أقرب محطة بعيدة عنك أو عن المكان اللي رايحه أكتر من ٣ كيلو. جرّب العربية أو التاكسي.</p><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+  if(m.direct<m.sec) return `<h2>المكان قريب، المشي أسرع 🚶</h2><p class="sub">مشي حوالي ${fmtMin(m.direct)}، والمترو هياخد ${fmtMin(m.sec)}</p><div class="row"><button class="big green" data-m="walk">🚶 امشي</button><button class="big gray" id="back">رجوع</button></div>`;
+  const badge=l=>`<span class="b" style="background:${l.col}">${l.kind==='subway'?AR(l.ref):'🚝'}</span>`;
+  let h=`<h2>${fmtMin(m.sec)} بالمترو</h2><p class="sub">${m.xfers?('هتغيّر '+(m.xfers===1?'مرة واحدة':AR(m.xfers)+' مرات')):'من غير تغيير'} · الوقت تقريبي</p><div>`;
+  m.legs.forEach(l=>{
+    if(l.type==='walk') h+=`<div class="mstep"><span class="b" style="background:#78909c">🚶</span><div>${l.to?'امشي لمحطة <b>'+esc(l.to.ar)+'</b>':'انزل وامشي للمكان'}<small>${fmtDist(l.m).n} ${fmtDist(l.m).u} · حوالي ${fmtMin(l.m*1.3/1.25)}</small></div></div>`;
+    else if(l.type==='ride') h+=`<div class="mstep">${badge(l.line)}<div>اركب <b>${l.line.label}</b> اتجاه <b>${esc(l.dir)}</b><small>من ${esc(l.from.ar)} لـ ${esc(l.to.ar)} · ${AR(l.n)} ${l.n<=10&&l.n>2?'محطات':'محطة'}</small></div></div>`;
+    else h+=`<div class="mstep">${badge(l.toLine)}<div>في <b>${esc(l.at.ar)}</b> غيّر لـ <b>${l.toLine.label}</b><small>اتبع اليفط جوه المحطة</small></div></div>`;
+  });
+  return h+`</div><button class="big green" id="mWalk">🚶 وديني لمحطة ${esc((m.legs[0].to||{}).ar||'')}</button><div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+}
+async function metroWalk(){
+  const st=S.metro&&S.metro.legs[0].to; if(!st) return;
+  const dest=S.place; S.tmode='walk';
+  try{ const rs=await getRoutes([S.pos.lon,S.pos.lat],st.ll,'walk'); S.routes=rs; S.sel=0; S.place={name:'محطة '+st.ar,ll:st.ll,e:'Ⓜ',after:dest}; startNav(false); }
+  catch(e){ toast('النت بطيء، جرّب تاني'); }
+}
+/* مشي وعجلة */
+async function getRoutesSoft(from,to,mode){
+  const costing=mode==='walk'?'pedestrian':'bicycle';
+  const body={locations:[{lat:from[1],lon:from[0]},{lat:to[1],lon:to[0]}],costing,costing_options:{bicycle:{bicycle_type:'Hybrid',use_roads:0.4}},format:'osrm',alternates:1,language:'ar',units:'kilometers'};
+  const r=await fetchT('https://valhalla1.openstreetmap.de/route',{method:'POST',body:JSON.stringify(body)},12000);
+  const j=await r.json(); if(!j.routes) throw 0;
+  return j.routes.map(rt=>({rt, line:decode6(rt.geometry), steps:rt.legs[0].steps}));
+}
+const TMODES=[['car','🚗','عربية'],['metro','🚇','مترو'],['walk','🚶','مشي'],['bike','🚲','عجلة']];
+async function planTo(r, mode){
+  if(mode) S.tmode=mode; if(!S.tmode) S.tmode='car';
+  if(S.tmode==='metro') return planMetro(r);
   if(!S.pos){ toast('مستني الـ GPS يعرف مكانك…'); speak('ثانية واحدة، بدوّر على مكانك'); return; }
   S.mode='routes'; S.routes=[]; renderSheet();
   try{
-    S.routes=await getRoutes([S.pos.lon,S.pos.lat], r.ll); S.sel=0;
-    S.routes.forEach((x,i)=>{ x.label = i===0?'الطريق الواسع':(x.rt.distance<S.routes[0].rt.distance-300?'أقصر شوية':(x.rt.duration<S.routes[0].rt.duration-60?'أسرع شوية':'طريق تاني')); x.narrow=narrowShare(x); });
+    const want=S.tmode; const got=await getRoutes([S.pos.lon,S.pos.lat], r.ll, want); if(S.tmode!==want) return; S.routes=got; S.sel=0;
+    S.routes.forEach((x,i)=>{ x.label = want!=='car'?(i===0?(want==='walk'?'مشي':'عجلة'):'طريق تاني'):i===0?'الطريق الواسع':(x.rt.distance<S.routes[0].rt.distance-300?'أقصر شوية':(x.rt.duration<S.routes[0].rt.duration-60?'أسرع شوية':'طريق تاني')); x.narrow=narrowShare(x); });
     drawRoutes();
     const b=new maplibregl.LngLatBounds(); S.routes[0].line.forEach(p=>b.extend(p));
     map.fitBounds(b,{padding:{top:110,bottom:330,left:50,right:70},pitch:0});
@@ -819,9 +959,12 @@ function renderSheet(){
     const r=S.place, d=S.pos?dist([S.pos.lon,S.pos.lat],r.ll):null;
     h+=`<h2>${r.e||'📍'} ${esc(r.name)}</h2><p class="sub">${esc(r.sub||'')}${d?' · '+fmtDist(d).n+' '+fmtDist(d).u:''}</p>
       <button class="big green" id="pGo">🚗 يلا بينا</button>
+      <div class="row"><button class="big gray" id="pMetro">🚇 بالمترو</button><button class="big gray" id="pWalk">🚶 مشي</button></div>
       <div class="row"><button class="big gray" id="pTaxi">🚕 اطلب عربية</button><button class="big gray" id="back">رجوع</button></div>`;
   } else if(S.mode==='routes'){
-    if(!S.routes) h+=`<h2>النت فاصل أو السيرفر مشغول</h2><p class="sub">جرّب تاني كمان شوية</p><div class="row"><button class="big" id="retry">جرّب تاني</button><button class="big gray" id="back">رجوع</button></div>`;
+    h+=`<div class="modes">${TMODES.map(([k,e,l])=>`<button class="mchip ${S.tmode===k?'on':''}" data-m="${k}"><span>${e}</span>${l}</button>`).join('')}</div>`;
+    if(S.tmode==='metro') h+=metroSheet();
+    else if(!S.routes) h+=`<h2>النت فاصل أو السيرفر مشغول</h2><p class="sub">جرّب تاني كمان شوية</p><div class="row"><button class="big" id="retry">جرّب تاني</button><button class="big gray" id="back">رجوع</button></div>`;
     else if(!S.routes.length) h+=`<h2>بحسب أحسن طريق…</h2><p class="sub">بفضّل لك الطرق الواسعة والواضحة</p>`;
     else {
       h+=`<h2>${esc(S.place.name)}</h2>`+S.routes.map((x,i)=>`<button class="rt ${i===S.sel?'sel':''}" data-i="${i}"><div style="flex:1"><div class="t">${fmtMin(x.rt.duration)}</div><div class="d">${fmtDist(x.rt.distance).n} ${fmtDist(x.rt.distance).u} · ${AR(x.steps.length-1)} لفّة</div></div><span class="tag ${i?'b':''}">${x.label}</span></button>`).join('')+
@@ -837,9 +980,11 @@ function renderSheet(){
   sh.querySelectorAll('.rt[data-i]').forEach(b=>b.onclick=()=>{ S.sel=+b.dataset.i; drawRoutes(); renderSheet(); });
   on('hTaxi',()=>openTaxi(null)); on('hRep',openReport);
   on('hVoice',()=>{ S.voice=!S.voice; renderSheet(); if(S.voice) speak('أنا معاك'); });
-  on('pGo',()=>planTo(S.place)); on('pTaxi',()=>openTaxi(S.place)); on('retry',()=>planTo(S.place));
+  sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ if(S.tmode!==b.dataset.m){ S.tmode=b.dataset.m; planTo(S.place); } });
+  on('mWalk',()=>metroWalk());
+  on('pGo',()=>planTo(S.place,'car')); on('pMetro',()=>planTo(S.place,'metro')); on('pWalk',()=>planTo(S.place,'walk')); on('pTaxi',()=>openTaxi(S.place)); on('retry',()=>planTo(S.place));
   on('rGo',()=>startNav(false)); on('rSim',()=>startNav(true));
-  on('back',()=>{ S.mode='home'; S.routes=[]; drawRoutes(); if(destMk){destMk.remove();destMk=null;} nearMk.forEach(m=>m.remove()); nearMk.length=0; renderSheet(); });
+  on('back',()=>{ metroMk.forEach(m=>m.remove()); metroMk.length=0; S.metro=null; S.mode='home'; S.routes=[]; drawRoutes(); if(destMk){destMk.remove();destMk=null;} nearMk.forEach(m=>m.remove()); nearMk.length=0; renderSheet(); });
   requestAnimationFrame(()=>document.documentElement.style.setProperty('--sheetH', sh.classList.contains('hide')?'90px':sh.offsetHeight+'px'));
 }
 renderSheet();

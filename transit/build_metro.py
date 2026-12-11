@@ -1,15 +1,15 @@
 # بيجيب خطوط مترو القاهرة ومحطاتها من OpenStreetMap ويحفظها في transit/metro.json
 import json, urllib.request, urllib.parse, os, time
-Q = '[out:json][timeout:180];rel["route"~"^(subway|light_rail|monorail)$"](29.6,30.7,30.5,32.0);out body;node(r);out body;'
+Q = '[out:json][timeout:180];rel["route"~"^(subway|light_rail|monorail)$"](29.8,31.0,30.35,31.85);out body;node(r);out body;'
 URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 data = None
-for t in range(6):
+for t in range(9):
     u = URLS[t % len(URLS)]
     try:
         req = urllib.request.Request(u, data=urllib.parse.urlencode({'data': Q}).encode(), headers={'User-Agent': 'mishwar-transit-builder'})
         data = json.load(urllib.request.urlopen(req, timeout=200)); break
     except Exception as e:
-        print('retry', u, e); time.sleep(10)
+        print('retry', u, e); time.sleep(20 + t * 10)
 if not data: raise SystemExit('overpass failed')
 nodes = {e['id']: e for e in data['elements'] if e['type'] == 'node'}
 rels = [e for e in data['elements'] if e['type'] == 'relation']
