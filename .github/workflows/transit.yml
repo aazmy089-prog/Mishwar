@@ -2,7 +2,7 @@ name: Build transit data
 on:
   push:
     branches: [main]
-    paths: ['transit/build_metro.py', '.github/workflows/transit.yml']
+    paths: ['transit/build_metro.py', 'transit/build_bus.py', '.github/workflows/transit.yml']
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * 1'
@@ -14,8 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 transit/build_metro.py
+      - run: python3 transit/build_bus.py
       - run: |
           git config user.name "mishwar-bot"
           git config user.email "mishwar-bot@users.noreply.github.com"
-          git add transit/metro.json
+          git add transit/metro.json transit/bus.json
           git diff --cached --quiet || (git commit -m "Update metro data" && git pull --rebase && git push)
