@@ -79,6 +79,7 @@ h2{margin:4px 0 6px;font-size:21px}
 .big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:60px;border-radius:18px;background:var(--blue);color:#fff;font-size:21px;font-weight:800}
 .big.green{background:var(--green)}.big.gray{background:var(--bg);color:var(--ink)}.big.red{background:var(--red)}
 .row{display:flex;gap:10px;margin-top:10px}.row>*{flex:1}
+.pchips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.pchip{flex:1;min-width:30%;display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:17px;font-weight:800;text-decoration:none}
 .rt{display:flex;align-items:center;gap:12px;padding:12px;border:2px solid var(--line);border-radius:18px;margin-bottom:8px;width:100%;text-align:right}
 .rt.sel{border-color:var(--green);background:#eefaf3}
 .rt .t{font-size:24px;font-weight:800}.rt .d{color:var(--mute);font-size:14px}
@@ -252,7 +253,7 @@ function normAr(t){ return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').re
 maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true);
 const map = new maplibregl.Map({
   container:'map', style:'https://tiles.openfreemap.org/styles/liberty',
-  center:[31.2357,30.0444], zoom:15.5, pitch:62, bearing:-20, maxPitch:78, attributionControl:{compact:true}
+  center:[31.2357,30.0444], zoom:15.5, pitch:62, bearing:-20, maxPitch:78, attributionControl:{compact:true,customAttribution:'دليل الأماكن © Overture Maps Foundation (CDLA-Permissive-2.0)'}
 });
 map.on('dragstart',()=>{ if(S.mode==='nav'){ S.follow=false; showRecenter(); } });
 map.on('style.load', ()=>{
@@ -703,6 +704,68 @@ function beep(up){ try{ const A=window.__ac||(window.__ac=new (window.AudioConte
 
 const KEY_EMOJI={fuel:'⛽',pharmacy:'💊',hospital:'🏥',clinic:'🏥',restaurant:'🍽️',cafe:'☕',fast_food:'🍔',bank:'🏦',atm:'🏧',mall:'🛍️',supermarket:'🛒',school:'🏫',university:'🎓',place_of_worship:'🕌',station:'🚇',bus_station:'🚌',aerodrome:'✈️',hotel:'🏨',police:'👮',parking:'🅿️'};
 function emojiFor(k,v){ return KEY_EMOJI[v]||(k==='highway'?'🛣️':(k==='place'?'🏙️':'📍')); }
+/* ================== دليل أماكن مصر (Overture Maps: ~320 ألف شركة ومحل وعيادة بأرقام تليفوناتها) ==================
+   ملفات ثابتة على نفس السيرفر: places/manifest.json + places/idx/<حروف>.tsv (بحث بالاسم) + places/d/<n>.tsv (تليفون وعنوان) */
+const OV={m:null, shards:new Map(), det:new Map()};
+function ovNorm(t){ return String(t||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).toLowerCase()
+  .replace(/[ً-ْٰـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
+const OV_STOP=new Set('ال و في من على مع the of and for el al de la co ltd company llc inc'.split(' '));
+function ovToks(t){ const out=[]; for(let w of ovNorm(t).split(' ')){ if(!w) continue;
+    if(w.startsWith('ال')&&w.length>=4) w=w.slice(2); else if((w.startsWith('بال')||w.startsWith('وال'))&&w.length>=5) w=w.slice(3); else if(w.startsWith('لل')&&w.length>=5) w=w.slice(2);
+    if(w.length>=2&&!OV_STOP.has(w)) out.push(w); } return out; }
+const ovKey=(w,n)=>[...w].slice(0,n).map(c=>c.codePointAt(0).toString(16)).join('-');
+function ovManifest(){ return OV.m||(OV.m=fetchT('places/manifest.json',{},8000).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(j=>(OV.mf=j)).catch(e=>{ OV.m=null; throw e; })); }
+function ovShard(k){ if(!OV.shards.has(k)) OV.shards.set(k, fetchT('places/idx/'+k+'.tsv',{},8000).then(r=>{ if(!r.ok) throw 0; return r.text(); })
+    .then(t=>t.split('\n').filter(Boolean).map(l=>{ const a=l.split('\t'); return {id:+a[0],name:a[1],ll:[24+a[2]/1e5,21+a[3]/1e5],cat:+a[4],conf:+a[5],alt:a[6]||'',loc:a[7]||'',tk:null}; }))
+    .catch(e=>{ OV.shards.delete(k); throw e; }));
+  return OV.shards.get(k); }
+const OV_CAT=[[/pharm|drug/,'💊','صيدلية'],[/hospital/,'🏥','مستشفى'],[/dental|clinic|doctor|medical|health|diagnos|lab|physician|optic/,'🩺','عيادة / طبي'],[/coffee|cafe|tea/,'☕','كافيه'],
+  [/restaurant|eatery|food|bakery|dessert|juice|pizza|burger|grill/,'🍽️','أكل'],[/hotel|hostel|resort|lodging|accommodation/,'🏨','فندق'],[/school|learning|education|universit|college|kindergarten|academ|training/,'🏫','تعليم'],
+  [/mosque|church|religio|worship/,'🕌','مكان عبادة'],[/bank|atm|financ|insurance|exchange/,'🏦','بنك / مالية'],[/fuel|gas_station|petrol/,'⛽','بنزينة'],[/auto|car_|vehicle|tire|motor/,'🚗','عربيات'],
+  [/supermarket|grocery|market|convenience/,'🛒','سوبر ماركت'],[/fashion|apparel|cloth|shoe|jewel/,'👗','ملابس'],[/hardware|home|furniture|garden|decor/,'🛋️','بيت وأثاث'],[/electronic|mobile|phone|computer/,'📱','إلكترونيات'],
+  [/beauty|salon|barber|spa|personal/,'💈','تجميل'],[/gym|fitness|sport|club/,'🏋️','رياضة'],[/real_estate|property/,'🏢','عقارات'],[/travel|tour|agency/,'✈️','سفر وسياحة'],[/government|public_service|police|post_office|civic/,'🏛️','جهة حكومية'],
+  [/park|garden|beach|nature/,'🌳','حديقة / فسحة'],[/museum|monument|histor|attraction|landmark/,'🏛️','معلم سياحي'],[/office|professional|business|service|company|corporate|lawyer|legal|account|engineer|contractor|industr|manufactur|factory/,'🏢','شركة / مكتب'],
+  [/shop|store|retail|shopping/,'🛍️','محل']];
+function ovCat(i){ const c=(OV.mf&&OV.mf.cats[i])||''; for(const [r,e,l] of OV_CAT) if(r.test(c)) return {e,l}; return {e:'📍',l:''}; }
+/* بيرجع أحسن الأماكن اللي اسمها فيه كل الكلمات اللي اتكتبت */
+async function ovSearch(q,c){
+  const m=await ovManifest(); const qt=ovToks(q); if(!qt.length) return [];
+  const gen=new Set(m.generic||[]); const picks=[];
+  for(const w of qt){ const cands=[];
+    if(w.length>=3) cands.push(ovKey(w,3)); cands.push(ovKey(w,2)); cands.push(ovKey(w,2)+'_top');
+    const k=cands.find(k=>m.shards[k]!=null); if(k && !picks.some(p=>p.k===k)) picks.push({k,sz:m.shards[k]+(gen.has(w)?1e9:0)}); }
+  if(!picks.length) return [];
+  picks.sort((a,b)=>a.sz-b.sz);
+  /* أصغر ملفين: عشان لو كلمة منهم اسم المدينة (زي "العزبي دكرنس") نلاقي المكان باسمه برضه */
+  const lists=await Promise.all(picks.slice(0,2).map(p=>ovShard(p.k).catch(()=>[])));
+  const last=qt.length-1, out=[], done=new Set();
+  for(const r of lists.flat()){ if(done.has(r.id)) continue; done.add(r.id);
+    if(!r.tk){ r.tk=ovToks(r.name+' '+r.alt); r.lt=ovToks(r.loc); }
+    let sc=0, ok=true, inName=0;
+    for(let i=0;i<qt.length;i++){ const w=qt[i]; if(r.tk.includes(w)){ sc+=3; inName++; continue; } if(r.tk.some(t=>t.startsWith(w))){ sc+=i===last?2:1; inName++; continue; }
+      if(w.length>=4 && r.tk.some(t=>t.length>=4 && w.startsWith(t))){ sc+=1; inName++; continue; }
+      if(r.lt.some(t=>t.startsWith(w))){ sc+=1; continue; } ok=false; break; }
+    if(!ok||!inName) continue;
+    const d=dist(c,r.ll); sc+=r.conf*0.25 - Math.min(4,Math.log10(1+d/1000))*0.9 - Math.max(0,r.tk.length-qt.length)*0.15;
+    out.push({r,sc,d}); }
+  out.sort((a,b)=>b.sc-a.sc);
+  return out.slice(0,10).map(({r,d})=>{ const k=ovCat(r.cat); return {name:r.name, sub:[k.l,r.loc].filter(Boolean).join(' · '), ll:r.ll, e:k.e, d, ov:r.id}; });
+}
+async function ovDetails(id){ const m=await ovManifest(); const n=Math.floor(id/m.chunk);
+  if(!OV.det.has(n)) OV.det.set(n, fetchT('places/d/'+n+'.tsv',{},8000).then(r=>{ if(!r.ok) throw 0; return r.text(); }).then(t=>t.split('\n')).catch(e=>{ OV.det.delete(n); throw e; }));
+  const a=((await OV.det.get(n))[id%m.chunk]||'').split('\t'); return {addr:a[0]||'', loc:a[1]||'', phone:a[2]||'', web:a[3]||'', social:a[4]||''}; }
+function placeInfoHtml(r){ const i=r.info; if(!i) return r.ov!=null?'<p class="sub">بجيب التليفون والعنوان…</p>':'';
+  const addr=[i.addr,i.loc].filter(Boolean).filter((v,k,a)=>a.indexOf(v)===k).join('، ');
+  const ph=i.phone.replace(/[^\d+]/g,''); const mob=/^(\+?20|0)?1[0125]\d{8}$/.test(ph);
+  const wa=mob?'20'+ph.replace(/^\+?20/,'').replace(/^0/,''):'';
+  const site=/^https?:\/\//.test(i.web)?i.web:'';
+  const soc=/^https?:\/\//.test(i.social)?i.social:'';
+  let h=addr?`<p class="sub">📍 ${esc(addr)}</p>`:'';
+  const ch=[ph?`<a class="pchip" href="tel:${esc(ph)}">📞 اتصل</a>`:'', wa?`<a class="pchip" target="_blank" rel="noopener" href="https://wa.me/${wa}">💬 واتساب</a>`:'',
+    site?`<a class="pchip" target="_blank" rel="noopener" href="${esc(site)}">🌐 الموقع</a>`:'', soc?`<a class="pchip" target="_blank" rel="noopener" href="${esc(soc)}">👍 الصفحة</a>`:''].filter(Boolean).join('');
+  if(ch) h+=`<div class="pchips">${ch}</div>`; if(ph) h+=`<p class="sub" dir="ltr" style="text-align:right">${esc(i.phone)}</p>`;
+  return h; }
 /* ================== لينكات جوجل ماب + إحداثيات + Plus Codes ==================
    تلزق أي لينك (طويل أو قصير من زرار المشاركة) أو إحداثيات أو كود زي "QXXX+XX دكرنس" → مشوار يفتح المكان على طول */
 const LINK_PROXY=''; /* لو عملنا سيرفر صغير خاص بينا (Cloudflare Worker) يتحط هنا: `${LINK_PROXY}?url=` */
@@ -810,7 +873,7 @@ async function search(q){
   const my=++qSeq; if(handleLinkSearch(q,my)) return; box.classList.remove('hide'); box.innerHTML='<div class="note">بدوّر…</div>';
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray();
   const cKey=normAr(q)+'|'+c[0].toFixed(2)+c[1].toFixed(2);
-  const out=[], seen=new Set(); let done=0, failed=0; const total=2+(HERE_KEY?1:0)+(TT_KEY?1:0);
+  const out=[], seen=new Set(); let done=0, failed=0; const total=3+(HERE_KEY?1:0)+(TT_KEY?1:0);
   if(qCache.has(cKey)){ qCache.get(cKey).forEach(r=>out.push(r)); done=total; }
   const add=(name,sub,ll,e)=>{ const key=name+'|'+ll[0].toFixed(3)+ll[1].toFixed(3); if(seen.has(key)) return; seen.add(key); out.push({name,sub,ll,e,d:dist(c,ll),r:out.length}); };
   const render=()=>{
@@ -829,6 +892,7 @@ async function search(q){
   };
   const fin=ok=>{ done++; if(!ok) failed++; if(done===total && out.length){ qCache.set(cKey,out.slice()); if(qCache.size>200) qCache.delete(qCache.keys().next().value); } render(); };
   if(done>=total){ render(); return; }
+  ovSearch(q,c).then(rs=>{ for(const r of rs){ const key=r.name+'|'+r.ll[0].toFixed(3)+r.ll[1].toFixed(3); if(seen.has(key)) continue; seen.add(key); out.push(Object.assign(r,{r:out.length})); } fin(true); }).catch(()=>fin(false));
   if(TT_KEY) fetchT(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${TT_KEY}&countrySet=EG&lat=${c[1]}&lon=${c[0]}&language=ar&limit=12&typeahead=true`,{},5000).then(r=>r.json()).then(j=>{
     for(const it of (j.results||[])){ if(!it.position) continue; const nm=(it.poi&&it.poi.name)||(it.address&&(it.address.streetName||it.address.municipalitySubdivision||it.address.municipality))||q;
       const sub=[it.address&&it.address.streetName,it.address&&it.address.municipalitySubdivision,it.address&&it.address.municipality].filter(Boolean).filter((v,i,a)=>v!==nm&&a.indexOf(v)===i).join('، ');
@@ -890,6 +954,7 @@ function showPlace(r){
   if(destMk) destMk.remove(); destMk=new maplibregl.Marker({color:'#e53935'}).setLngLat(r.ll).addTo(map);
   map.flyTo({center:r.ll,zoom:16.3,pitch:V3.pitch});
   renderSheet();
+  if(r.ov!=null && !r.info) ovDetails(r.ov).then(i=>{ r.info=i; if(S.place===r && S.mode==='place') renderSheet(); }).catch(()=>{ r.info={addr:'',loc:'',phone:'',web:'',social:''}; if(S.place===r && S.mode==='place') renderSheet(); });
 }
 async function getRoutes(from,to,mode){
   mode=mode||'car';
@@ -1409,7 +1474,7 @@ function renderSheet(){
     h+=`<h2>${esc(S.list.label)} قريبة منك</h2>`+S.list.items.slice(0,8).map((r,i)=>`<button class="res" data-i="${i}"><span class="e">${r.e}</span><span style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><small>${fmtDist(r.d).n} ${fmtDist(r.d).u}</small></button>`).join('')+`<div class="row"><button class="big gray" id="back">رجوع</button></div>`;
   } else if(S.mode==='place'){
     const r=S.place, d=S.pos?dist([S.pos.lon,S.pos.lat],r.ll):null;
-    h+=`<h2>${r.e||'📍'} ${esc(r.name)}</h2><p class="sub">${esc(r.sub||'')}${d?' · '+fmtDist(d).n+' '+fmtDist(d).u:''}</p>
+    h+=`<h2>${r.e||'📍'} ${esc(r.name)}</h2><p class="sub">${esc(r.sub||'')}${d?' · '+fmtDist(d).n+' '+fmtDist(d).u:''}</p>${placeInfoHtml(r)}
       <button class="big green" id="pGo">🚗 يلا بينا</button>
       <div class="row"><button class="big gray" id="pMetro">🚌 مواصلات</button><button class="big gray" id="pWalk">🚶 مشي</button></div>
       <div class="row"><button class="big gray" id="pTaxi">🚕 اطلب عربية</button><button class="big gray" id="back">رجوع</button></div>`;

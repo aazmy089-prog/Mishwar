@@ -1,0 +1,22 @@
+name: Build Egypt places index
+on:
+  push:
+    branches: [main]
+    paths: ['places/build_places.py', '.github/workflows/places.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 1 */2 *'   # every two months (Overture releases monthly)
+permissions:
+  contents: write
+jobs:
+  places:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyarrow
+      - run: python3 places/build_places.py
+      - run: |
+          git config user.name "mishwar-bot"
+          git config user.email "mishwar-bot@users.noreply.github.com"
+          git add -A places
+          git diff --cached --quiet || (git commit -q -m "Update Egypt places index" && git pull --rebase && git push)
