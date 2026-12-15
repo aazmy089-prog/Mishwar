@@ -703,10 +703,111 @@ function beep(up){ try{ const A=window.__ac||(window.__ac=new (window.AudioConte
 
 const KEY_EMOJI={fuel:'⛽',pharmacy:'💊',hospital:'🏥',clinic:'🏥',restaurant:'🍽️',cafe:'☕',fast_food:'🍔',bank:'🏦',atm:'🏧',mall:'🛍️',supermarket:'🛒',school:'🏫',university:'🎓',place_of_worship:'🕌',station:'🚇',bus_station:'🚌',aerodrome:'✈️',hotel:'🏨',police:'👮',parking:'🅿️'};
 function emojiFor(k,v){ return KEY_EMOJI[v]||(k==='highway'?'🛣️':(k==='place'?'🏙️':'📍')); }
+/* ================== لينكات جوجل ماب + إحداثيات + Plus Codes ==================
+   تلزق أي لينك (طويل أو قصير من زرار المشاركة) أو إحداثيات أو كود زي "QXXX+XX دكرنس" → مشوار يفتح المكان على طول */
+const LINK_PROXY=''; /* لو عملنا سيرفر صغير خاص بينا (Cloudflare Worker) يتحط هنا: `${LINK_PROXY}?url=` */
+const LL_OK=(la,lo)=>isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&!(la===0&&lo===0);
+function safeDec(s){ s=String(s||''); for(let i=0;i<3;i++){ try{ const d=decodeURIComponent(s.replace(/\+/g,' ')); if(d===s) break; s=d; }catch(e){ s=s.replace(/%2C/gi,',').replace(/%21/gi,'!').replace(/%40/gi,'@').replace(/\+/g,' '); break; } } return s; }
+function coordsFromText(raw){
+  const d=safeDec(raw); let m;
+  const pins=[...d.matchAll(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/g)];               /* الدبوس نفسه */
+  if(pins.length){ m=pins[pins.length-1]; if(LL_OK(+m[1],+m[2])) return [+m[2],+m[1]]; }
+  const pats=[/[?&](?:q|query|destination|daddr|ll|sll|center|cbll|saddr|coordinate|coordinates|waypoint|map|lat_lng|latlng|point)=(?:loc:)?\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/,
+    /\/(?:search|place|dir)\/(?:[^/]*\/)?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/, /center=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/, /\bgeo:(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    /mlat=(-?\d{1,2}\.\d+)&(?:amp;)?mlon=(-?\d{1,3}\.\d+)/, /#map=\d+(?:\.\d+)?\/(-?\d{1,2}\.\d+)\/(-?\d{1,3}\.\d+)/,
+    /[?&]lat=(-?\d{1,2}\.\d+)&(?:amp;)?(?:lng|lon)=(-?\d{1,3}\.\d+)/,
+    /"latitude"\s*:\s*(-?\d{1,2}\.\d+)\s*,\s*"longitude"\s*:\s*(-?\d{1,3}\.\d+)/,
+    /place:location:latitude"\s+content="(-?\d{1,2}\.\d+)"[\s\S]{0,200}?place:location:longitude"\s+content="(-?\d{1,3}\.\d+)"/];
+  for(const p of pats) if((m=d.match(p)) && LL_OK(+m[1],+m[2])) return [+m[2],+m[1]];
+  if((m=d.match(/APP_INITIALIZATION_STATE=\[\[\[[\d.e+-]+,(-?\d{1,3}\.\d+),(-?\d{1,2}\.\d+)\]/)) && LL_OK(+m[2],+m[1])) return [+m[1],+m[2]];
+  if((m=d.match(/waze\.com\/(?:[a-z-]+\/)?ul\/h([0-9b-hjkmnp-z]{5,12})/i))) return geohash(m[1]);
+  return null;
+}
+function geohash(h){ const B='0123456789bcdefghjkmnpqrstuvwxyz'; let la=[-90,90], lo=[-180,180], even=true;
+  for(const ch of h.toLowerCase()){ const v=B.indexOf(ch); for(let k=4;k>=0;k--){ const r=even?lo:la, bit=(v>>k)&1, mid=(r[0]+r[1])/2; r[bit?0:1]=mid; even=!even; } }
+  return [(lo[0]+lo[1])/2,(la[0]+la[1])/2]; }
+function plainCoords(t){
+  t=String(t).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.').trim(); let m;
+  if((m=t.match(/^\(?\s*(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)\s*\)?$/)) && LL_OK(+m[1],+m[2])) return [+m[2],+m[1]];
+  /* 30°02'44.6"N 31°14'08.5"E */
+  const dms=[...t.matchAll(/(\d{1,3})°\s*(\d{1,2})['′]\s*([\d.]+)?["″]?\s*([NSEW])/gi)];
+  if(dms.length===2){ const v=x=>(+x[1]+(+x[2])/60+(+(x[3]||0))/3600)*(/[SW]/i.test(x[4])?-1:1); let la,lo;
+    for(const x of dms) /[NS]/i.test(x[4])?la=v(x):lo=v(x); if(LL_OK(la,lo)) return [lo,la]; }
+  return null;
+}
+const OLC='23456789CFGHJMPQRVWX';
+function olcDecode(code){ code=code.toUpperCase().replace('+',''); let lat=-90,lng=-180,r=20,last=20; const n=Math.min(code.length,10);
+  for(let i=0;i<n;i+=2){ lat+=OLC.indexOf(code[i])*r; lng+=OLC.indexOf(code[i+1])*r; last=r; r/=20; }
+  let hl=last, hg=last; if(code.length>10){ const k=OLC.indexOf(code[10]); hl=last/5; hg=last/4; lat+=Math.floor(k/4)*hl; lng+=(k%4)*hg; }
+  return [lng+hg/2, lat+hl/2]; }
+function olcEncode(lat,lng){ lat=Math.min(89.999999,Math.max(-90,lat))+90; lng=((lng+180)%360+360)%360; let s='',r=20;
+  for(let i=0;i<5;i++){ const a=Math.min(19,Math.floor(lat/r)), b=Math.min(19,Math.floor(lng/r)); s+=OLC[a]+OLC[b]; lat-=a*r; lng-=b*r; r/=20; } return s; }
+function olcRecover(code,ref){ code=code.toUpperCase(); const pad=8-code.indexOf('+'); if(pad<=0) return olcDecode(code);
+  const res=Math.pow(20,2-pad/2), half=res/2; let [lng,lat]=olcDecode(olcEncode(ref[1],ref[0]).slice(0,pad)+code.replace('+','')).slice();
+  if(ref[1]+half<lat && lat-res>=-90) lat-=res; else if(ref[1]-half>lat && lat+res<=90) lat+=res;
+  if(ref[0]+half<lng) lng-=res; else if(ref[0]-half>lng) lng+=res; return [lng,lat]; }
+const PLUS_RE=new RegExp(`(?:^|\\s)([${OLC}]{2,8}\\+[${OLC}]{0,3})(?=\\s|,|،|$)`,'i');
+const URL_RE=/(?:https?:\/\/|www\.|maps\.apple\/|maps\.app\.goo\.gl\/)[^\s"'<>]+/i;
+const MAP_HOST=/(?:^|\.)(?:google\.[a-z.]+|maps\.apple\.com|openstreetmap\.org|waze\.com|bing\.com|here\.com|wego\.here\.com)$/i;
+function urlHost(u){ try{ return new URL(/^https?:/i.test(u)?u:'https://'+u).hostname; }catch(e){ return ''; } }
+function parseLinkInput(t){
+  const s=String(t||'').trim(); if(!s) return null;
+  const u=s.match(URL_RE);
+  const label=(u?s.replace(u[0],''):s).replace(/\s+/g,' ').replace(/^[\s,،:-]+|[\s,،:-]+$/g,'').trim();
+  if(u){ const url=u[0].replace(/[.,،)]+$/,''); const ll=coordsFromText(url); const nm=placeName(url); const q=qText(url);
+    if(ll) return {ll, name:label||nm};
+    /* لينك طويل من خريطة معروفة فيه اسم/عنوان من غير إحداثيات → ندوّر بالنص؛ غير كده (لينك قصير أو أي لينك تاني) نفكه الأول */
+    if(MAP_HOST.test(urlHost(url)) && q) return {query:q, name:label||nm||q};
+    return {short:/^https?:/i.test(url)?url:'https://'+url, name:label||nm, query:q}; }
+  const pc=plainCoords(s); if(pc) return {ll:pc, name:'نقطة على الخريطة', coords:true};
+  const p=s.match(PLUS_RE); if(p && p[1].indexOf('+')%2===0 && p[1].indexOf('+')>=4) return {plus:p[1], area:s.replace(p[1],'').replace(/^[\s,،]+|[\s,،]+$/g,''), name:s};
+  return null;
+}
+function qParam(url,keys){ const m=safeDec(url).match(new RegExp('[?&](?:'+keys+')=([^&#]+)')); return m?m[1].trim():''; }
+function placeName(url){ const m=safeDec(url).match(/\/place\/([^/@?]+)/); return m?m[1].replace(/\+/g,' ').trim():qParam(url,'name'); }
+function qText(url){ const a=qParam(url,'q|query|destination|daddr|address'); if(!a||/^-?\d+\.\d+\s*,/.test(a)) return ''; const n=qParam(url,'name'); return n&&a.indexOf(n)<0?n+'، '+a:a; }
+async function resolveShortLink(url){
+  const via=[]; if(LINK_PROXY) via.push(()=>fetchT(LINK_PROXY+'?url='+encodeURIComponent(url),{},8000).then(r=>r.text()));
+  via.push(()=>fetchT('https://api.allorigins.win/get?url='+encodeURIComponent(url),{},10000).then(r=>r.json()).then(j=>((j.status&&j.status.url)||'')+'\n'+(j.contents||'')));
+  via.push(()=>fetchT('https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url),{},10000).then(r=>r.text()));
+  via.push(()=>fetchT('https://corsproxy.io/?url='+encodeURIComponent(url),{},10000).then(async r=>r.url+'\n'+await r.text()));
+  return new Promise(res=>{ let left=via.length, best=null;
+    via.forEach(f=>f().then(txt=>{ const ll=coordsFromText(txt); const nm=qText(txt)||placeName(txt)||((txt.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/)||[])[1]||'');
+      if(ll){ res({ll,name:nm}); left=-99; } else if(nm && !best) best={name:nm}; }).catch(()=>{}).finally(()=>{ if(--left===0) res(best); })); });
+}
+async function geocodeOne(q,c){ /* أول نتيجة لنص (للمنطقة بعد Plus Code أو لنص لينك من غير إحداثيات) */
+  try{ if(TT_KEY){ const j=await fetchT(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${TT_KEY}&countrySet=EG&lat=${c[1]}&lon=${c[0]}&language=ar&limit=1`,{},6000).then(r=>r.json());
+      const it=(j.results||[])[0]; if(it&&it.position) return [it.position.lon,it.position.lat]; } }catch(e){}
+  try{ const j=await fetchT(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${c[1]}&lon=${c[0]}&limit=1&bbox=${EG_BBOX.join(',')}`,{},7000).then(r=>r.json());
+    const f=j.features[0]; if(f) return f.geometry.coordinates; }catch(e){}
+  return null;
+}
+/* يرجّع true لو النص كان لينك/إحداثيات واتعامل معاه */
+function handleLinkSearch(q,my){
+  const L=parseLinkInput(q); if(!L) return false;
+  const box=$('results'); const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray();
+  const open=(ll,name,sub)=>{ if(my!==qSeq) return; box.classList.add('hide'); qEl.blur(); showPlace({name:name||'المكان من اللينك', sub, ll, e:'📍', d:dist(c,ll)}); };
+  const fail=()=>{ if(my!==qSeq) return; box.classList.remove('hide');
+    box.innerHTML='<div class="note">مقدرتش أفتح اللينك ده دلوقتي. جرّب تاني، أو افتح المكان في الخريطة التانية ودوس مطوّلًا على الدبوس وانسخ الأرقام (الإحداثيات) والزقها هنا.</div>'; };
+  if(L.ll){ open(L.ll, L.name, L.coords?L.ll[1].toFixed(5)+', '+L.ll[0].toFixed(5):'من اللينك'); return true; }
+  box.classList.remove('hide');
+  if(L.plus){ box.innerHTML='<div class="note">بحدد المكان…</div>';
+    (async()=>{ let ref=c; if(L.plus.indexOf('+')<8 && L.area){ const g=await geocodeOne(L.area,c); if(g) ref=g; }
+      open(L.plus.indexOf('+')>=8?olcDecode(L.plus):olcRecover(L.plus,ref), L.name, 'Plus Code'); })(); return true; }
+  if(L.short){ box.innerHTML='<div class="note">بفتح اللينك…</div>';
+    resolveShortLink(L.short).then(async r=>{ if(my!==qSeq) return;
+      if(r&&r.ll) return open(r.ll, L.name||r.name, 'من اللينك');
+      const name=L.query||(r&&r.name)||L.name; if(name){ const g=await geocodeOne(name,c); if(g) return open(g,L.name||name,'من اللينك (مكان تقريبي)'); }
+      fail(); }); return true; }
+  if(L.query){ box.innerHTML='<div class="note">بفتح اللينك…</div>';
+    geocodeOne(L.query,c).then(g=>g?open(g,L.name||L.query,'من اللينك'):fail()); return true; }
+  fail(); return true;
+}
 async function search(q){
   const box=$('results');
   if(q.length<2){ box.classList.add('hide'); return; }
-  const my=++qSeq; box.classList.remove('hide'); box.innerHTML='<div class="note">بدوّر…</div>';
+  const my=++qSeq; if(handleLinkSearch(q,my)) return; box.classList.remove('hide'); box.innerHTML='<div class="note">بدوّر…</div>';
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray();
   const cKey=normAr(q)+'|'+c[0].toFixed(2)+c[1].toFixed(2);
   const out=[], seen=new Set(); let done=0, failed=0; const total=2+(HERE_KEY?1:0)+(TT_KEY?1:0);
