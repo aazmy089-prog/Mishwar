@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <style>
 /* مشوار: هادي ونضيف. أزرق النيل للقيادة، أخضر للمسار، أحمر للخطر بس */
 :root{--bg:#f4f6f8;--card:#fff;--ink:#16202b;--mute:#5d6875;--line:#e3e7ec;--blue:#1565c0;--green:#14a05a;--red:#e53935;--amber:#f5a300;--dark:#0f1b2a;--dark2:#18283c}
@@ -248,7 +249,7 @@ function normAr(t){ return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').re
 maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true);
 const map = new maplibregl.Map({
   container:'map', style:'https://tiles.openfreemap.org/styles/liberty',
-  center:[31.2357,30.0444], zoom:12.5, pitch:55, maxPitch:78, attributionControl:{compact:true}
+  center:[31.2357,30.0444], zoom:15.5, pitch:62, bearing:-20, maxPitch:78, attributionControl:{compact:true}
 });
 map.on('dragstart',()=>{ if(S.mode==='nav'){ S.follow=false; showRecenter(); } });
 map.on('style.load', ()=>{
@@ -275,14 +276,14 @@ function fc(f){ return {type:'FeatureCollection',features:f}; }
 function setSat(on){
   S.sat=on; $('bLayer').classList.toggle('on',on);
   if(map.getLayer('sat')) map.setLayoutProperty('sat','visibility',on?'visible':'none');
-  if(map.getLayer('building-3d')) map.setPaintProperty('building-3d','fill-extrusion-opacity',on?0.8:1);
+  for(const id of ['building-3d','ovb-3d']) if(map.getLayer(id)) map.setPaintProperty(id,'fill-extrusion-opacity',on?0.8:1);
 }
 $('bLayer').onclick=()=>setSat(!S.sat);
 /* البوصلة: الخريطة دايمًا 3D، الزرار بيرجّع الشمال لفوق ويظبط الميلان */
-map.on('rotate',()=>{ $('compass').style.transform='rotate('+(-map.getBearing())+'deg)'; });
+const setCompass=()=>{ $('compass').style.transform='rotate('+(-map.getBearing())+'deg)'; }; map.on('rotate',setCompass); map.on('load',setCompass);
 $('b3d').onclick=()=>map.easeTo({bearing:0,pitch:V3.pitch,duration:600});
 /* ================== 3D: الخريطة كلها مجسّمة (مباني، كباري، المسار، أسهم الدوران) ================== */
-const V3={pitch:60, navPitch:62, deckKey:'', bridges:[], grid:new Map(), timer:0};
+const V3={pitch:62, navPitch:62, deckKey:'', bridges:[], grid:new Map(), timer:0};
 const DECK_W={motorway:22,trunk:20,primary:17,secondary:14,tertiary:12,minor:9,street:9,street_limited:8,service:6,track:5,link:9,rail:7,transit:7};
 const DECK_C={motorway:'#f3e3c8',trunk:'#f3e5cc',primary:'#f1e7d3',rail:'#cfd4db',transit:'#cfd4db'};
 /* إسقاط محلي بالمتر حوالين نقطة */
@@ -291,6 +292,30 @@ function quad(P,a,b,w,ext){ /* مستطيل حوالين خط من a ل b بعر
   const A=P.f(a),B=P.f(b); let dx=B[0]-A[0],dy=B[1]-A[1]; const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L;
   const nx=-dy*w/2, ny=dx*w/2, e=ext||0, a0=[A[0]-dx*e,A[1]-dy*e], b0=[B[0]+dx*e,B[1]+dy*e];
   const r=[[a0[0]+nx,a0[1]+ny],[b0[0]+nx,b0[1]+ny],[b0[0]-nx,b0[1]-ny],[a0[0]-nx,a0[1]-ny]].map(P.b); r.push(r[0]); return [r];
+}
+/* مباني Overture (OSM + Google + Microsoft): بتغطي كل مصر حتى القرى والمدن الصغيرة اللي OSM فاضي فيها */
+const OVB_BASE='https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com', OVB_FALLBACK='2026-11-18.0';
+async function ovbRelease(){
+  /* كل إصدار بيتمسح بعد ٦٠ يوم، فبندوّر على أحدث واحد */
+  try{ const r=await fetchT(OVB_BASE+'/?list-type=2&prefix=tiles/&delimiter=/',{},6000); const x=await r.text();
+    const rel=[...x.matchAll(/<Prefix>tiles\/([^<\/]+)\/<\/Prefix>/g)].map(m=>m[1]).sort().pop(); if(rel){ localStorage.setItem('mishwar_ovb',rel); return rel; } }catch(e){}
+  return localStorage.getItem('mishwar_ovb')||OVB_FALLBACK;
+}
+async function addOvertureBuildings(){
+  if(!window.pmtiles||map.getSource('ovb')) return;
+  if(!window.__pmp){ window.__pmp=new pmtiles.Protocol(); maplibregl.addProtocol('pmtiles',window.__pmp.tile); }
+  const rel=await ovbRelease(); if(map.getSource('ovb')) return;
+  /* الارتفاع: من البيانات لو موجود، أو عدد الأدوار × ٣.٢، وإلا تقدير ثابت لكل مبنى (٢ لـ ٦ أدوار) */
+  const hex=['index-of',['slice',['to-string',['get','id']],0,1],'0123456789abcdef'];
+  const H=['case',['has','height'],['to-number',['get','height'],8],['has','num_floors'],['*',3.2,['to-number',['get','num_floors'],3]],['+',6.5,['*',3.2,['%',['max',hex,0],5]]]];
+  try{
+    map.addSource('ovb',{type:'vector',url:'pmtiles://'+OVB_BASE+'/tiles/'+rel+'/buildings.pmtiles',attribution:'مباني © Overture Maps (OSM، Google، Microsoft)'});
+    map.addLayer({id:'ovb-3d',type:'fill-extrusion',source:'ovb','source-layer':'building',minzoom:13,filter:['!=',['get','is_underground'],true],
+      paint:{'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,14,H],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13,0,14,['to-number',['coalesce',['get','min_height'],0],0]],
+        'fill-extrusion-color':['interpolate',['linear'],H,0,'#efe7da',10,'#e6ddcc',18,'#dcdfe4',35,'#c4cedb',80,'#a3b6cd',200,'#86a0c0'],
+        'fill-extrusion-vertical-gradient':true,'fill-extrusion-opacity':S.sat?0.8:1}}, map.getLayer('br3d-pier')?'br3d-pier':(map.getLayer('routes-case')?'routes-case':undefined));
+    if(map.getLayer('building-3d')) map.setLayoutProperty('building-3d','visibility','none');
+  }catch(e){}
 }
 function setup3D(firstSym){
   try{ map.setSky({'sky-color':'#8cbcf0','horizon-color':'#e6eef8','fog-color':'#eef2f7','sky-horizon-blend':0.55,'horizon-fog-blend':0.7,'fog-ground-blend':0.9,'atmosphere-blend':0}); }catch(e){}
@@ -307,6 +332,7 @@ function setup3D(firstSym){
     map.setPaintProperty('building-3d','fill-extrusion-vertical-gradient',true);
     map.setPaintProperty('building-3d','fill-extrusion-opacity',S.sat?0.8:1);
   }
+  addOvertureBuildings();
   const before=map.getLayer('routes-case')?'routes-case':undefined;
   map.addSource('br3d',{type:'geojson',data:fc([])});
   map.addLayer({id:'br3d-pier',type:'fill-extrusion',source:'br3d',minzoom:14,filter:['==',['get','t'],'p'],
@@ -424,7 +450,7 @@ function turnArrow(x,at){
   return {type:'Feature',properties:{t:'a',b:e+0.5,h:e+1.9},geometry:{type:'Polygon',coordinates:[ring]}};
 }
 
-$('bMe').onclick=()=>{ if(S.pos){ S.follow=true; map.easeTo({center:[S.pos.lon,S.pos.lat],zoom:Math.max(map.getZoom(),15)}); } else toast('لسه بدوّر على مكانك… اتأكد إن الـ GPS شغال'); };
+$('bMe').onclick=()=>{ if(S.pos){ S.follow=true; map.easeTo({center:[S.pos.lon,S.pos.lat],zoom:Math.max(map.getZoom(),16.3),pitch:V3.pitch}); } else toast('لسه بدوّر على مكانك… اتأكد إن الـ GPS شغال'); };
 
 /* my location marker */
 const meEl=document.createElement('div'); meEl.className='me';
@@ -479,7 +505,7 @@ function onPos(p, isSim){
   S.pos=p; S.lastFix=Date.now();
   const ll=[p.lon,p.lat];
   meMk.setLngLat(ll).setRotation(S.mode==='nav'?p.heading:0);
-  if(!meShown){ meMk.addTo(map); meShown=true; if(S.mode==='home') map.jumpTo({center:ll,zoom:16,pitch:V3.pitch}); }
+  if(!meShown){ meMk.addTo(map); meShown=true; if(S.mode==='home') map.jumpTo({center:ll,zoom:16.6,pitch:V3.pitch,bearing:-20}); }
   updateSpeed();
   checkHazards();
   if(S.mode==='nav') navTick();
