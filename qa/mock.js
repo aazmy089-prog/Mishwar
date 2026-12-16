@@ -22,7 +22,7 @@ const svc=u=>{ const h=new URL(u).host+new URL(u).pathname;
   if(h.includes('overpass')) return 'overpass'; if(h.includes('openfreemap')) return 'tiles';
   if(h.includes('arcgisonline')) return 'sat'; if(h.includes('overturemaps')) return 'overture';
   if(h.includes('unpkg.com')) return 'cdn'; if(/allorigins|codetabs|corsproxy|cors\.lol|everyorigin/.test(h)) return 'proxy';
-  if(h.includes('hereapi')) return 'here'; return null; };
+  if(h.includes('hereapi')) return 'here'; if(/fonts\.(googleapis|gstatic)\.com/.test(h)) return 'font'; return null; };
 const NAMES=['صيدلية العزبي','مستشفى الدمرداش','كافيه بيانكو','مطعم أبو طارق','بنزينة وطنية','بنك مصر','مسجد السيدة','سوبر ماركت خير زمان'];
 function body(s,u,req,ctx){ const q=new URL(u); const lat=+(q.searchParams.get('lat')||30.05), lon=+(q.searchParams.get('lon')||31.24);
   const near=i=>[lon+0.002*(i+1)*(i%2?1:-1), lat+0.0015*(i+1)];
@@ -52,8 +52,12 @@ async function install(context,ctx){
     const s=svc(u); ctx.count[s||'other']=(ctx.count[s||'other']||0)+1;
     if(s==='cdn'){ const m=u.match(/unpkg\.com\/(@?[^@/]+(?:\/[^@/]+)?)@[^/]+\/(.*)$/); const f=m&&path.join(NM,m[1],m[2]);
       if((ctx.cfg.cdn||{}).mode==='abort') return route.abort(); if(f&&fs.existsSync(f)) return route.fulfill({status:200,contentType:f.endsWith('.css')?'text/css':'application/javascript',body:fs.readFileSync(f)}); return route.abort(); }
-    if(s==='tiles'){ if((ctx.cfg.tiles||{}).mode==='abort') return route.abort(); return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(STYLE)}); }
+    if(s==='tiles'){ if((ctx.cfg.tiles||{}).mode==='abort') return route.abort();
+      if(ctx.cfg.realmap){ try{ const r=await require('./realmap').handle(u); if(r) return route.fulfill({status:200,contentType:r.ct,body:r.body,headers:{'access-control-allow-origin':'*'}}); }catch(e){ console.log('realmap',e.message); } return route.fulfill({status:404,body:''}); }
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(STYLE)}); }
     if(s==='sat') return route.fulfill({status:200,contentType:'image/png',body:PNG});
+    if(s==='overture'&&ctx.cfg.realmap) return route.continue();
+    if(s==='font') return route.continue().catch(()=>{});
     if(s==='overture'||s==='here'||!s) return route.abort();
     if(s==='proxy') return route.abort();
     const c=Object.assign({mode:'ok'},ctx.cfg[s]||{});

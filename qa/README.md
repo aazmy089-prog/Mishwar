@@ -10,6 +10,10 @@ npm test                      # functional.js: كل ميزة في متصفح ح�
 npm run chaos                 # chaos.js: كل دوسة × كل سيرفر × كل نوع عطل
 npm run load                  # load10k.js: كام طلب بيطلع من كل دوسة × ١٠٬٠٠٠ مقابل حد كل سيرفر
 ```
+node shots.js day day       # صور للشاشات على خريطة حقيقية (الثيم: day / lux) في out/ عشان نراجع التصميم بعينينا
+```
+`realmap.js`: بيبني بلاطات الخريطة بنفس شكل OpenFreeMap من بيانات Overture العامة (S3) لأن جهاز الاختبار مايقدرش يوصل لـ tiles.openfreemap.org. بتتحفظ في `.cache/`.
+```
 playwright لازم يكون متسطب (موجود جاهز في بيئة Claude). النتايج في `qa/out/`.
 
 ## إزاي بيشتغل

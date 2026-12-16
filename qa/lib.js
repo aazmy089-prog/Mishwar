@@ -1,10 +1,10 @@
-const {chromium}=require('playwright'); const {install}=require('./mock');
+const {chromium}=require('playwright'); require('fs').mkdirSync(__dirname+'/out',{recursive:true}); const {install}=require('./mock');
 const ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'];
 async function launch(){ return chromium.launch({args:ARGS}); }
 // scale: shrink long timers (timeouts, intervals) so slow-network scenarios finish quickly
-async function open(browser,{cfg={},geo={latitude:30.0444,longitude:31.2357},scale=1,storage=null,noGeo=false,viewport={width:390,height:844},wait=2500}={}){
-  const ctx=await browser.newContext({viewport,geolocation:noGeo?undefined:geo,permissions:noGeo?[]:['geolocation'],locale:'ar-EG'});
-  const m={cfg}; await install(ctx,m);
+async function open(browser,{cfg={},realmap=false,dark=false,geo={latitude:30.0444,longitude:31.2357},scale=1,storage=null,noGeo=false,viewport={width:390,height:844},wait=2500}={}){
+  const ctx=await browser.newContext({viewport,geolocation:noGeo?undefined:geo,permissions:noGeo?[]:['geolocation'],locale:'ar-EG',deviceScaleFactor:1,colorScheme:dark?'dark':'light'});
+  if(realmap) cfg=Object.assign({realmap:true},cfg); const m={cfg}; await install(ctx,m);
   await ctx.addInitScript(([scale,storage])=>{
     if(storage) for(const [k,v] of Object.entries(storage)) localStorage.setItem(k,v);
     if(scale!==1){ const st=window.setTimeout, si=window.setInterval; window.setTimeout=(f,ms,...a)=>st(f,ms>=1000?ms*scale:ms,...a); window.setInterval=(f,ms,...a)=>si(f,ms>=1000?ms*scale:ms,...a); }
