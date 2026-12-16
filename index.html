@@ -833,14 +833,25 @@ function parseLinkInput(t){
 function qParam(url,keys){ const m=safeDec(url).match(new RegExp('[?&](?:'+keys+')=([^&#]+)')); return m?m[1].trim():''; }
 function placeName(url){ const m=safeDec(url).match(/\/place\/([^/@?]+)/); return m?m[1].replace(/\+/g,' ').trim():qParam(url,'name'); }
 function qText(url){ const a=qParam(url,'q|query|destination|daddr|address'); if(!a||/^-?\d+\.\d+\s*,/.test(a)) return ''; const n=qParam(url,'name'); return n&&a.indexOf(n)<0?n+'، '+a:a; }
-async function resolveShortLink(url){
-  const via=[]; if(LINK_PROXY) via.push(()=>fetchT(LINK_PROXY+'?url='+encodeURIComponent(url),{},8000).then(r=>r.text()));
-  via.push(()=>fetchT('https://api.allorigins.win/get?url='+encodeURIComponent(url),{},10000).then(r=>r.json()).then(j=>((j.status&&j.status.url)||'')+'\n'+(j.contents||'')));
-  via.push(()=>fetchT('https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url),{},10000).then(r=>r.text()));
-  via.push(()=>fetchT('https://corsproxy.io/?url='+encodeURIComponent(url),{},10000).then(async r=>r.url+'\n'+await r.text()));
-  return new Promise(res=>{ let left=via.length, best=null;
-    via.forEach(f=>f().then(txt=>{ const ll=coordsFromText(txt); const nm=qText(txt)||placeName(txt)||((txt.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/)||[])[1]||'');
-      if(ll){ res({ll,name:nm}); left=-99; } else if(nm && !best) best={name:nm}; }).catch(()=>{}).finally(()=>{ if(--left===0) res(best); })); });
+/* كل محاولة لها مهلة على الرد كله (مش أول الرد بس)، والكل في نفس الوقت، وأول واحدة تجيب الإحداثيات تكسب */
+function within(ms,p){ return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]); }
+function resolveShortLink(url, ms){
+  ms=ms||12000; const U=encodeURIComponent(url); const via=[];
+  const txt=r=>{ if(!r.ok) throw new Error(r.status); return r.text(); };
+  if(LINK_PROXY) via.push(()=>fetchT(LINK_PROXY+(LINK_PROXY.includes('?')?'&':'?')+'url='+U,{},ms).then(txt));
+  via.push(()=>fetchT('https://api.allorigins.win/get?url='+U,{},ms).then(r=>r.json()).then(j=>((j.status&&j.status.url)||'')+'\n'+(j.contents||'')));
+  via.push(()=>fetchT('https://api.allorigins.win/raw?url='+U,{},ms).then(txt));
+  via.push(()=>fetchT('https://api.codetabs.com/v1/proxy?quest='+U,{},ms).then(txt));
+  via.push(()=>fetchT('https://corsproxy.io/?url='+U,{},ms).then(async r=>r.url+'\n'+await txt(r)));
+  via.push(()=>fetchT('https://api.cors.lol/?url='+U,{},ms).then(txt));
+  via.push(()=>fetchT('https://everyorigin.jwvbremen.nl/api/get?url='+U,{},ms).then(r=>r.json()).then(j=>((j.status&&j.status.url)||'')+'\n'+(j.html||j.contents||'')));
+  return new Promise(res=>{ let left=via.length, best=null, done=false;
+    const finish=v=>{ if(!done){ done=true; res(v); } };
+    setTimeout(()=>finish(best), ms+500);
+    via.forEach(f=>within(ms,f()).then(t=>{ t=String(t||''); const ll=coordsFromText(t);
+      const nm=qText(t)||placeName(t)||((t.match(/<meta[^>]+(?:property|itemprop)="(?:og:title|name)"[^>]+content="([^"]+)"/)||[])[1]||'').replace(/\s*[-·]\s*Google Maps$/i,'');
+      if(ll) finish({ll,name:nm}); else if(nm && !/^Google Maps$/i.test(nm) && !best) best={name:nm}; })
+      .catch(()=>{}).finally(()=>{ if(--left===0) finish(best); })); });
 }
 async function geocodeOne(q,c){ /* أول نتيجة لنص (للمنطقة بعد Plus Code أو لنص لينك من غير إحداثيات) */
   try{ if(TT_KEY){ const j=await fetchT(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${TT_KEY}&countrySet=EG&lat=${c[1]}&lon=${c[0]}&language=ar&limit=1`,{},6000).then(r=>r.json());
@@ -855,13 +866,14 @@ function handleLinkSearch(q,my){
   const box=$('results'); const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray();
   const open=(ll,name,sub)=>{ if(my!==qSeq) return; box.classList.add('hide'); qEl.blur(); showPlace({name:name||'المكان من اللينك', sub, ll, e:'📍', d:dist(c,ll)}); };
   const fail=()=>{ if(my!==qSeq) return; box.classList.remove('hide');
-    box.innerHTML='<div class="note">مقدرتش أفتح اللينك ده دلوقتي. جرّب تاني، أو افتح المكان في الخريطة التانية ودوس مطوّلًا على الدبوس وانسخ الأرقام (الإحداثيات) والزقها هنا.</div>'; };
+    box.innerHTML='<div class="note">مقدرتش أفتح اللينك ده دلوقتي. جرّب تاني، أو في جوجل ماب دوس مطوّلًا على مكان الدبوس، هتطلع أرقام زي 31.08, 31.59 فوق، انسخها والزقها هنا.</div><button class="res" id="lRetry"><span class="e">🔄</span><b>جرّب تاني</b></button>';
+    const rb=$('lRetry'); if(rb) rb.onclick=()=>search(q); };
   if(L.ll){ open(L.ll, L.name, L.coords?L.ll[1].toFixed(5)+', '+L.ll[0].toFixed(5):'من اللينك'); return true; }
   box.classList.remove('hide');
   if(L.plus){ box.innerHTML='<div class="note">بحدد المكان…</div>';
     (async()=>{ let ref=c; if(L.plus.indexOf('+')<8 && L.area){ const g=await geocodeOne(L.area,c); if(g) ref=g; }
       open(L.plus.indexOf('+')>=8?olcDecode(L.plus):olcRecover(L.plus,ref), L.name, 'Plus Code'); })(); return true; }
-  if(L.short){ box.innerHTML='<div class="note">بفتح اللينك…</div>';
+  if(L.short){ box.innerHTML='<div class="note">بفتح اللينك… (ثواني)</div>';
     resolveShortLink(L.short).then(async r=>{ if(my!==qSeq) return;
       if(r&&r.ll) return open(r.ll, L.name||r.name, 'من اللينك');
       const name=L.query||(r&&r.name)||L.name; if(name){ const g=await geocodeOne(name,c); if(g) return open(g,L.name||name,'من اللينك (مكان تقريبي)'); }
