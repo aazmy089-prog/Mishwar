@@ -714,6 +714,7 @@ const OV_STOP=new Set('ال و في من على مع the of and for el al de la 
 function ovToks(t){ const out=[]; for(let w of ovNorm(t).split(' ')){ if(!w) continue;
     if(w.startsWith('ال')&&w.length>=4) w=w.slice(2); else if((w.startsWith('بال')||w.startsWith('وال'))&&w.length>=5) w=w.slice(3); else if(w.startsWith('لل')&&w.length>=5) w=w.slice(2);
     if(w.length>=2&&!OV_STOP.has(w)) out.push(w); } return out; }
+const ovAlef=w=>w.length>=4&&w[0]==='ا'?[w,w.slice(1)]:(w.length>=3&&/^[سشصط]/.test(w)?[w,'ا'+w]:[w]);
 const ovKey=(w,n)=>[...w].slice(0,n).map(c=>c.codePointAt(0).toString(16)).join('-');
 function ovManifest(){ return OV.m||(OV.m=fetchT('places/manifest.json',{},8000).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(j=>(OV.mf=j)).catch(e=>{ OV.m=null; throw e; })); }
 function ovShard(k){ if(!OV.shards.has(k)) OV.shards.set(k, fetchT('places/idx/'+k+'.tsv',{},8000).then(r=>{ if(!r.ok) throw 0; return r.text(); })
@@ -732,18 +733,20 @@ function ovCat(i){ const c=(OV.mf&&OV.mf.cats[i])||''; for(const [r,e,l] of OV_C
 async function ovSearch(q,c){
   const m=await ovManifest(); const qt=ovToks(q); if(!qt.length) return [];
   const gen=new Set(m.generic||[]); const picks=[];
-  for(const w of qt){ const cands=[];
-    if(w.length>=3) cands.push(ovKey(w,3)); cands.push(ovKey(w,2)); cands.push(ovKey(w,2)+'_top');
-    const k=cands.find(k=>m.shards[k]!=null); if(k && !picks.some(p=>p.k===k)) picks.push({k,sz:m.shards[k]+(gen.has(w)?1e9:0)}); }
+  /* الإملا المصري: "استارز" = "ستارز"، "اسكندرية" = "سكندرية" → نجرّب الكلمة بالألف ومن غيرها */
+  for(const w of qt){ const keys=[];
+    for(const v of ovAlef(w)){ const cands=[]; if(v.length>=3) cands.push(ovKey(v,3)); cands.push(ovKey(v,2)); cands.push(ovKey(v,2)+'_top');
+      const k=cands.find(k=>m.shards[k]!=null); if(k&&!keys.includes(k)) keys.push(k); }
+    if(keys.length) picks.push({keys,sz:keys.reduce((a,k)=>a+m.shards[k],0)+(gen.has(w)?1e9:0)}); }
   if(!picks.length) return [];
   picks.sort((a,b)=>a.sz-b.sz);
-  /* أصغر ملفين: عشان لو كلمة منهم اسم المدينة (زي "العزبي دكرنس") نلاقي المكان باسمه برضه */
-  const lists=await Promise.all(picks.slice(0,2).map(p=>ovShard(p.k).catch(()=>[])));
+  /* أصغر كلمتين: عشان لو كلمة منهم اسم المدينة (زي "العزبي دكرنس") نلاقي المكان باسمه برضه */
+  const lists=await Promise.all([...new Set(picks.slice(0,2).flatMap(p=>p.keys))].map(k=>ovShard(k).catch(()=>[])));
   const last=qt.length-1, out=[], done=new Set();
   for(const r of lists.flat()){ if(done.has(r.id)) continue; done.add(r.id);
     if(!r.tk){ r.tk=ovToks(r.name+' '+r.alt); r.lt=ovToks(r.loc); }
     let sc=0, ok=true, inName=0;
-    for(let i=0;i<qt.length;i++){ const w=qt[i]; if(r.tk.includes(w)){ sc+=3; inName++; continue; } if(r.tk.some(t=>t.startsWith(w))){ sc+=i===last?2:1; inName++; continue; }
+    for(let i=0;i<qt.length;i++){ const vs=ovAlef(qt[i]), w=qt[i]; if(vs.some(v=>r.tk.includes(v))){ sc+=3; inName++; continue; } if(vs.some(v=>r.tk.some(t=>t.startsWith(v)))){ sc+=i===last?2:1; inName++; continue; } if(r.tk.includes(w)){ sc+=3; inName++; continue; } if(r.tk.some(t=>t.startsWith(w))){ sc+=i===last?2:1; inName++; continue; }
       if(w.length>=4 && r.tk.some(t=>t.length>=4 && w.startsWith(t))){ sc+=1; inName++; continue; }
       if(r.lt.some(t=>t.startsWith(w))){ sc+=1; continue; } ok=false; break; }
     if(!ok||!inName) continue;
