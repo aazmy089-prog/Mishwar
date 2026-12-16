@@ -1502,12 +1502,22 @@ function jvUpdate(ph, step, toTurn, ln){
 }
 
 /* ================== navigation ================== */
+/* مكان كل لفّة على الخط بالظبط: بنحط نقطة المناورة نفسها (maneuver.location) على الطريق،
+   بدل ما نجمع أطوال الخطوات ونضربها في معامل (ده كان بيزحزح اللفّة عشرات الأمتار قدّام أو ورا) */
+function turnPoints(steps, line, cum){
+  const out=[]; let from=0; const total=cum[cum.length-1];
+  for(const st of steps){ const loc=st.maneuver&&st.maneuver.location; let at=null;
+    if(loc&&loc.length===2){ const sn=snap(line,cum,loc,from,line.length); if(sn.d<30){ at=sn.along; from=sn.idx; } }
+    out.push(at); }
+  /* لو نقطة مش لاقيينها نرجع للطريقة القديمة (مجموع أطوال الخطوات) للنقطة دي بس */
+  let sum=0; const raw=steps.map(st=>{ const v=sum; sum+=st.distance||0; return v; }); const scale=total/(sum||1);
+  for(let k=0;k<out.length;k++){ if(out[k]==null) out[k]=raw[k]*scale; if(k&&out[k]<out[k-1]) out[k]=out[k-1]; }
+  return out;
+}
 function startNav(sim, again){
   const x=S.routes[S.sel]; if(!x) return;
   const line=x.line, cum=[0]; for(let i=1;i<line.length;i++) cum.push(cum[i-1]+dist(line[i-1],line[i]));
-  const stepStart=[]; let acc=0; x.steps.forEach(s=>{ stepStart.push(acc); acc+=s.distance; });
-  const scale = cum[cum.length-1]/(acc||1);
-  S.nav={x,line,cum,stepStart:stepStart.map(v=>v*scale),idx:0,along:0,stepI:1,said:{},total:cum[cum.length-1],dur:x.rt.duration,dest:S.place,mode:S.tmode||'car'};
+  S.nav={x,line,cum,stepStart:turnPoints(x.steps,line,cum),idx:0,along:0,jumps:0,stepI:1,said:{},total:cum[cum.length-1],dur:x.rt.duration,dest:S.place,mode:S.tmode||'car'};
   S.routes=[x]; S.sel=0; drawRoutes();
   S.mode='nav'; S.follow=true; S.offCount=0;
   document.body.classList.add('navmode');
@@ -1549,7 +1559,12 @@ function navTick(){
   /* off-route: 3 fixes in a row more than 45 m away (only when GPS is accurate) */
   if(s.d>45 && (p.acc==null||p.acc<35) && !S.sim){ if(++S.offCount>=3 && !S.rerouting && Date.now()>=(S.rerouteWait||0)) return reroute(); }
   else { S.offCount=0; S.rerouteSaid=false; S.rerouteFails=0; S.rerouteWait=0; }
-  if(s.along>=N.along-30){ N.idx=s.idx; N.along=Math.max(N.along,s.along); }
+  /* الـ GPS ساعات بيقفز لقدّام قراية واحدة (خصوصاً جنب التقاطعات والعماير): لو القفزة أكبر من اللي سرعتك تسمح بيه
+     مانصدقهاش غير لما قراية تانية ورا بعض تأكدها، عشان "دلوقتي خش يمين" ماتتقالش وانت لسه بعيد */
+  const now=Date.now(), dt=N.tAt?Math.min(30,(now-N.tAt)/1000):1; N.tAt=now;
+  const jumpOk = s.along-N.along <= ((p.speed||0)+6)*dt*1.5+25 || ++N.jumps>=2;
+  if(jumpOk && s.along-N.along <= ((p.speed||0)+6)*dt*1.5+25) N.jumps=0;
+  if(jumpOk && s.along>=N.along-30){ N.idx=s.idx; N.along=Math.max(N.along,s.along); }
   /* which maneuver is next */
   let i=N.stepI; while(i<N.x.steps.length-1 && N.stepStart[i]<=N.along+5) i++;
   if(N.stepI!==i){ N.stepI=i; draw3DRoute(); }
@@ -1573,14 +1588,20 @@ function navTick(){
   /* ETA */
   const left=Math.max(0,N.total-N.along), secs=N.dur*(left/N.total);
   $('eArr').textContent=fmtClock(new Date(Date.now()+secs*1000)); $('eMin').textContent=fmtMin(secs); $('eKm').textContent=fmtDist(left).n+' '+fmtDist(left).u;
-  /* voice: early (depends on speed), near, now */
-  const v=Math.max(p.speed||0,8), far=Math.min(1200,Math.max(400,v*25)), mid=Math.max(120,v*9);
-  const key=i+':';
+  /* voice: زي Google وOsmAnd: تنبيه بدري بالمسافة، تنبيه قريب بالمسافة، و"دلوقتي" بس قبل اللفّة بثواني.
+     أي جملة قبل اللحظة الأخيرة لازم يكون فيها "بعد كام متر" عشان ماتتفهمش إنها "خش دلوقتي".
+     كل جملة بتتقال مرة واحدة بس لكل لفّة. */
+  const v=Math.max(p.speed||0,4);
+  const nowD=Math.min(90,Math.max(18,v*4));            /* ~٤ ثواني قبل اللفّة (الـ GPS متأخر ثانية + الكلام بياخد ثانيتين) */
+  const nearD=Math.min(500,Math.max(120,v*12));        /* ~١٢ ثانية: "بعد ١٥٠ متر، خش يمين" */
+  const farD=Math.min(1500,Math.max(400,v*30));        /* ~٣٠ ثانية: "بعد ٥٠٠ متر، خش يمين" */
+  const key=i+':', stepLen=N.stepStart[i]-(N.stepStart[i-1]||0);
   if(step.maneuver.type==='arrive'){ if(toTurn<40 && !N.said[key+'a']){ N.said[key+'a']=1; speak(ph.say); setTimeout(()=>{ if(S.mode==='nav') endNav(); },6000);} }
-  else {
-    if(toTurn<=far && toTurn>mid+50 && !N.said[key+'f']){ N.said[key+'f']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say); }
-    else if(toTurn<=mid && toTurn>35 && !N.said[key+'m']){ N.said[key+'m']=1; N.said[key+'f']=1; speak(ph.say+(nx&&(N.stepStart[i+1]-N.stepStart[i])<200?'، وبعدها على طول '+phrase(nx,step).say:'')); }
-    else if(toTurn<=35 && !N.said[key+'n']){ N.said[key+'n']=1; N.said[key+'m']=1; N.said[key+'f']=1; if(step.maneuver.type!=='depart') speak('دلوقتي، '+ph.say); }
+  else if(step.maneuver.type!=='depart'){
+    const then = nx&&nx.maneuver.type!=='arrive'&&(N.stepStart[i+1]-N.stepStart[i])<Math.max(150,v*10) ? '، وبعدها على طول '+phrase(nx,step).say : '';
+    if(toTurn<=nowD){ if(!N.said[key+'n']){ N.said[key+'n']=N.said[key+'m']=N.said[key+'f']=1; speak('دلوقتي، '+ph.say+(N.said[key+'t']?'':then), true); } }
+    else if(toTurn<=nearD){ if(!N.said[key+'m'] && toTurn>nowD+30){ N.said[key+'m']=N.said[key+'f']=1; N.said[key+'t']=!!then; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say+then); } }
+    else if(toTurn<=farD){ if(!N.said[key+'f'] && toTurn>nearD+100 && stepLen>nearD+150){ N.said[key+'f']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say); } }
   }
   /* camera follows the driver */
   if(S.follow){

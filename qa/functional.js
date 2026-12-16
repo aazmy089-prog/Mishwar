@@ -59,5 +59,28 @@ await T('F41','المشي: لو خرجت من الطريق يعيد الحساب
   await s.page.evaluate(()=>{ window.__bodies=[]; const f=window.fetch; window.fetch=function(u,o){ if(String(u).includes('valhalla')&&o&&o.body) __bodies.push(JSON.parse(o.body).costing); return f.apply(this,arguments); }; });
   const p=await ev(s,()=>S.pos); for(let i=0;i<4;i++) await ev(s,([p,i])=>onPos({lat:p.lat-0.002-i*0.0002,lon:p.lon-0.002,speed:1.4,heading:180,acc:5}),[p,i]); await s.page.waitForTimeout(1500);
   const b=await ev(s,()=>__bodies); must(b.length&&b.every(c=>c==='pedestrian'),JSON.stringify(b)); return b.join(','); });
+/* توقيت الإرشادات الصوتية: "دلوقتي" قبل اللفّة بثواني بس، وأي جملة قبلها فيها "بعد كام متر"، ومفيش تكرار */
+const turnLog=async s=>{ await ev(s,()=>{ window.__tl=[]; const sp=window.speak; window.speak=function(x,u){ const N=S.nav; if(N) __tl.push({x,i:N.stepI,to:Math.round(N.stepStart[N.stepI]-N.along)}); return sp(x,u); }; }); };
+const along=(line,stepM)=>{ const out=[line[0]]; const d=(a,b)=>Math.hypot((a[0]-b[0])*96410,(a[1]-b[1])*110540); for(let k=1;k<line.length;k++){ const a=line[k-1],b=line[k],L=d(a,b),n=Math.max(1,Math.round(L/stepM)); for(let j=1;j<=n;j++) out.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]); } return out; };
+for(const [kmh,id] of [[30,'F42'],[60,'F43'],[100,'F44']]) await T(id,'توقيت الكلام مع المكان على سرعة '+kmh+' كم/س: "دلوقتي" عند اللفّة بس',async s=>{
+  await toPlace(s); await s.page.click('#pGo'); await s.page.click('#rGo'); await s.page.waitForTimeout(300); await turnLog(s);
+  const v=kmh/3.6; const line=await ev(s,()=>S.nav.line); await drive(s,along(line,v),v); await s.page.waitForTimeout(300);
+  const tl=await ev(s,()=>__tl); const turn=tl.filter(t=>/يمين|شمال/.test(t.x));
+  const now=turn.filter(t=>/^دلوقتي/.test(t.x)); must(now.length===1,'now x'+now.length+': '+JSON.stringify(turn));
+  must(now[0].to<=Math.max(18,v*4)+1 && now[0].to>=0,'now at '+now[0].to+' m');
+  must(turn.every(t=>/^دلوقتي|^بعد /.test(t.x)),'turn without distance: '+JSON.stringify(turn));
+  must(turn.length<=3,'repeated '+turn.length);
+  must(turn.filter(t=>/^بعد /.test(t.x)).every(t=>{ const m=t.x.match(/^بعد (\d+) متر/); return !m||Math.abs(+m[1]-t.to)<=30; }),'spoken distance wrong: '+JSON.stringify(turn));
+  return turn.map(t=>t.to+'م: '+t.x).join(' | '); });
+await T('F45','الـ GPS قفز ١٥٠ متر لقدّام: "دلوقتي" ماتتقالش بدري',async s=>{
+  await toPlace(s); await s.page.click('#pGo'); await s.page.click('#rGo'); await s.page.waitForTimeout(300); await turnLog(s);
+  const line=await ev(s,()=>S.nav.line); const pts=along(line,14); const turnAt=await ev(s,()=>S.nav.stepStart[1]);
+  const idx=Math.floor((turnAt-160)/14); await drive(s,pts.slice(0,idx),14);
+  await ev(s,p=>onPos({lat:p[1]+0.00003,lon:p[0],speed:14,heading:null,acc:5}),pts[idx+11]); /* قفزة ١٥٠ متر */
+  const tl=await ev(s,()=>__tl); must(!tl.some(t=>/^دلوقتي/.test(t.x)),'early now: '+JSON.stringify(tl)); return 'تمام'; });
+await T('F46','مكان اللفّة من نقطة المناورة نفسها حتى لو أطوال الخطوات غلط',async s=>{
+  await toPlace(s); await s.page.click('#pGo'); await s.page.click('#rGo'); await s.page.waitForTimeout(300);
+  const r=await ev(s,()=>{ const N=S.nav; const st=JSON.parse(JSON.stringify(N.x.steps)); st[0].distance*=1.3; const tp=turnPoints(st,N.line,N.cum); const sn=snap(N.line,N.cum,st[1].maneuver.location,0,N.line.length); return {tp:tp[1],real:sn.along}; });
+  must(Math.abs(r.tp-r.real)<3,JSON.stringify(r)); return Math.round(r.tp)+' م'; });
 fs.writeFileSync(__dirname+'/out/functional.json',JSON.stringify(R,null,1)); console.log('PASSED',R.filter(r=>r.ok).length,'/',R.length);
 await B.close(); })();
