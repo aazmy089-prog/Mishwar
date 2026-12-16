@@ -12,7 +12,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <script>/* الثيم قبل أي رسم عشان مايبقاش في وميض: تلقائي (أبيض بالنهار وغامق بالليل) / أبيض / أسود ذهبي */
-(function(){ var t=localStorage.getItem('mishwar_theme')||'auto', h=new Date().getHours(); document.documentElement.dataset.theme = t==='auto' ? ((h>=18||h<6)?'night':'day') : t; })();</script>
+(function(){ var t=localStorage.getItem('mishwar_theme')||'auto', h=new Date().getHours(); document.documentElement.dataset.theme = t==='auto' ? ((h>=18||h<6)?'night':'day') : t; })();
+/* تحديث تلقائي: الآيفون بيحتفظ بنسخة قديمة من التطبيق المتثبت على الشاشة. كل ما التطبيق يتفتح أو يرجع للشاشة
+   بنسأل السيرفر عن تاريخ آخر نسخة (من غير كاش)، ولو أحدث من اللي شغالة بنعيد التحميل لوحدنا */
+(function(){ function chk(){ var mine=Date.parse(document.lastModified)||0;
+  fetch(location.pathname+'?chk='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){ var lm=Date.parse(r.headers.get('last-modified')||'');
+    if(lm && mine && lm>mine+1000 && sessionStorage.getItem('mishwar_upd')!==String(lm)){ sessionStorage.setItem('mishwar_upd',String(lm)); location.replace(location.pathname+'?v='+lm); } }).catch(function(){}); }
+  chk(); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') chk(); }); })();</script>
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
