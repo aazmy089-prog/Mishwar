@@ -183,8 +183,40 @@ html[data-theme=night] .jchip.j1,html[data-theme=lux] .jchip.j1{background:#3A2A
 #jv{position:relative;flex:1;min-height:0;margin:8px -16px -12px;overflow:hidden;display:none;background:#1F2228}
 #jv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #nav.j3 #jv{display:block}#nav.j3 .main{flex:none}#nav.j3 #arrow{width:72px;height:72px}#nav.j3 .dist{font-size:38px}
-#nav.j3 #lanes{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:2;background:rgba(10,12,18,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:6px;border-radius:14px;margin:0;border:1px solid rgba(255,255,255,.08)}
+#nav.j3 #lanes{position:absolute;left:10px;bottom:10px;z-index:2;background:rgba(10,12,18,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:6px;border-radius:14px;margin:0;border:1px solid rgba(255,255,255,.08)}
 #nav.j3 #lanes:empty{display:none}
+#nav.j3 .lane{width:36px;height:38px;border-radius:9px}#nav.j3 .lane svg{width:24px;height:24px}#nav.j3 #lcTip{font-size:15px;padding:6px 14px 6px 10px}#nav.j3 #lcTip .la{width:26px;height:26px}
+/* الشاشة المقسومة: المنظر 3D مالي النص اللي فوق، والتعليمات في كارت إزاز فوقه */
+#nav.j3{padding:0;background:#10131c}
+#nav.j3 #jv{position:absolute;inset:0;margin:0}
+#nav.j3 #jv canvas{transition:opacity .25s}
+#nav.j3 .main{position:relative;z-index:2;margin:calc(8px + env(safe-area-inset-top)) 10px 0;padding:10px 14px 12px;border-radius:22px;background:rgba(9,12,22,.74);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.28);color:#fff}
+[data-theme=lux] #nav.j3 .main{background:rgba(8,8,9,.8);border-color:rgba(212,175,90,.28)}
+#nav.j3 .ins{font-size:20px}#nav.j3 #bridge{margin-top:6px}
+#tbar{display:none}
+#nav.j3 #tbar{display:block;position:relative;z-index:2;margin:-7px 26px 0;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+#tbar i{position:absolute;inset:0;transform-origin:right;transform:scaleX(var(--p,0));background:var(--navAcc);transition:transform .9s linear}
+#nav.j3 #nextUp{position:relative;z-index:2;align-self:flex-start;margin:8px 12px 0;padding:4px 12px;border-radius:12px;background:rgba(9,12,22,.66);color:#fff;font-size:14.5px;font-weight:600}
+#nav.j3 #nextUp:empty{display:none}
+#lcTip{position:relative;z-index:3;align-self:center;margin-top:8px;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 16px 8px 12px;border-radius:24px;background:var(--navAcc);color:#0B1020;font-weight:700;font-size:16px;box-shadow:0 8px 22px rgba(0,0,0,.35);animation:lcIn .3s ease-out}
+#lcTip .la{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(11,16,32,.14)}
+#lcTip .la .i{width:22px;height:22px;stroke-width:2.6}
+#lcTip .la.right .i{transform:rotate(45deg);animation:lcR 1s ease-in-out infinite}#lcTip .la.left .i{transform:rotate(-45deg);animation:lcL 1s ease-in-out infinite}
+@keyframes lcR{50%{transform:rotate(45deg) translateY(-3px)}}@keyframes lcL{50%{transform:rotate(-45deg) translateY(-3px)}}
+@keyframes lcIn{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion: reduce){#lcTip .la .i{animation:none!important}}
+.me.car3d{visibility:hidden}
+/* الجراج */
+.gprev{height:170px;border-radius:var(--r2);background:radial-gradient(120% 90% at 50% 20%,var(--elev),var(--bg));margin:4px 0 10px;overflow:hidden;position:relative}
+.gprev canvas{width:100%;height:100%;display:block}
+.gprev:empty::after{content:'بجهّز العربية…';position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.gshapes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.gs{height:44px;border-radius:14px;border:2px solid var(--line);background:var(--elev);font-weight:700;font-size:15px;color:var(--ink2)}
+.gs.sel{border-color:var(--acc);color:var(--acc);background:var(--accSoft)}
+.gcols{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px}
+.gc{width:40px;height:40px;border-radius:50%;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line),inset 0 -6px 10px rgba(0,0,0,.18),inset 0 5px 8px rgba(255,255,255,.35)}
+.gc.sel{box-shadow:0 0 0 3px var(--acc),inset 0 -6px 10px rgba(0,0,0,.18),inset 0 5px 8px rgba(255,255,255,.35)}
+.gh{display:flex;align-items:center;gap:8px;font-size:17px;margin:4px 0 2px}
 #compass{transition:transform .2s}
 .lane{width:42px;height:48px;border-radius:10px;background:rgba(255,255,255,.08);display:grid;place-items:center;opacity:.4;color:#fff}
 .lane.ok{background:rgba(255,255,255,.18);opacity:1;box-shadow:inset 0 0 0 2px var(--navAcc);color:var(--navArrow)}
@@ -288,8 +320,11 @@ html[data-theme=night] .jchip.j1,html[data-theme=lux] .jchip.j1{background:#3A2A
       <div id="bridge" class="hide"></div>
     </div>
   </div>
+  <div id="tbar"><i></i></div>
   <div id="nextUp"></div>
-  <div id="jv"><div id="lanes"></div></div>
+  <div id="jv"></div>
+  <div id="lcTip" class="hide"></div>
+  <div id="lanes"></div>
 </div>
 <div id="simTag" class="hide">محاكاة - مش حركة حقيقية</div>
 <div id="navbar" class="hide">
@@ -687,7 +722,8 @@ function applyTheme(force){
   const t=themeNow(); if(t===TH.cur&&!force) return; TH.cur=t; document.documentElement.dataset.theme=t;
   const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=mc().theme;
   if(map.isStyleLoaded&&map.getStyle()) applyMapTheme();
-  if(S.mode==='nav'){ jvKey=''; navTick(); }
+  if(CAR) CAR.theme();
+  if(S.mode==='nav'){ navTick(); }
   try{ const t=map.getSource&&map.getSource('traf'); if(t&&t.setTiles) t.setTiles([trafTiles()]); }catch(e){}
 }
 setInterval(()=>applyTheme(false),60000); applyTheme(true);
@@ -696,6 +732,8 @@ function openSettings(){
   modal(`<h2>${svgI('palette')}شكل مشوار</h2><p class="sub">اختار اللي يريّح عينك</p>
     <div class="themes">${card('auto','تلقائي','linear-gradient(90deg,#F3F3EF 50%,#0F131A 50%)','#C9CFDA','#3550E6')}${card('day','أبيض ونيلي','#F3F3EF','#FFFFFF','#3550E6')}${card('lux','أسود ودهبي','#0A0A0B','#2A2A2E','linear-gradient(135deg,#F0D78F,#A9822F)')}</div>
     <p class="small" style="margin:-6px 0 14px">التلقائي: أبيض بالنهار، وبيغمق لوحده بعد المغرب عشان مايزغللش عينك وإنت سايق.</p>
+    <h3 class="gh">${svgI('car')}عربيتك وإنت سايق</h3><p class="small" style="margin:0 0 6px">اختار شكلها ولونها، وهتظهر 3D على الخريطة وفي منظر التقاطع.</p>
+    <div class="gprev" id="gPrev"></div><div class="gshapes" id="gShapes"></div><div class="gcols" id="gCols"></div>
     <button class="sw ${S.voice?'on':''}" id="hVoice">${icoN(S.voice?'volume':'volume-off','#3550E6','sm')}صوت سلمى وهي بترشدك<span class="tg"></span></button>
     ${TT_KEY?`<button class="sw ${TR.on?'on':''}" id="hTraf">${icoN('traffic-lights','#E5484D','sm')}الزحمة على الخريطة<span class="tg"></span></button>`:''}
     <button class="sw ${S.sat?'on':''}" id="hSat">${icoN('stack-2','#526079','sm')}صور القمر الصناعي<span class="tg"></span></button>
@@ -705,6 +743,23 @@ function openSettings(){
   $('hSat').onclick=()=>{ setSat(!S.sat); openSettings(); };
   if($('hTraf')) $('hTraf').onclick=()=>{ setTraffic(!TR.on); openSettings(); };
   $('sClose').onclick=closeModal;
+  garageUI();
+}
+let GAR=null;
+function garageUI(){
+  if(GAR){ GAR.dispose(); GAR=null; }
+  loadNav3D().then(M=>{ const box=$('gPrev'); if(!box) return; if(!M){ box.outerHTML='<p class="small">محتاج نت عشان أحمّل أشكال العربيات.</p>'; return; }
+    const c=carPref(), draw=()=>{ const c=carPref();
+      $('gShapes').innerHTML=M.SHAPES.map(s=>`<button class="gs ${c.shape===s.k?'sel':''}" data-gs="${s.k}">${s.n}</button>`).join('');
+      $('gCols').innerHTML=M.COLORS.map(o=>`<button class="gc ${c.color===o.k?'sel':''}" data-gc="${o.k}" style="--c:${o.c}" aria-label="${o.n}"></button>`).join('');
+      $('gShapes').querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>setCar({shape:b.dataset.gs}));
+      $('gCols').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>setCar({color:b.dataset.gc})); };
+    const setCar=o=>{ const n=Object.assign(carPref(),o); localStorage.setItem('mishwar_car',JSON.stringify(n)); if(GAR) GAR.set(n.shape,n.color); if(JV) JV.car(n); if(CAR) CAR.set(n); draw(); };
+    try{ GAR=M.garage(box); if(GAR) GAR.set(c.shape,c.color); }catch(e){ GAR=null; }
+    draw();
+    /* نوقف المعاينة أول ما الشاشة تتقفل عشان البطارية */
+    const mo=new MutationObserver(()=>{ if(!document.body.contains(box)||$('modal').classList.contains('hide')){ mo.disconnect(); if(GAR){ GAR.dispose(); GAR=null; } } });
+    mo.observe($('modal'),{attributes:true,childList:true,subtree:true}); });
 }
 function setVoice(on){ S.voice=on; localStorage.setItem('mishwar_voice',on?'1':'0'); const b=$('bMute'); if(b) b.innerHTML=svgI(on?'volume':'volume-off'); if(on) speak('أنا معاك'); else { try{ vq.length=0; vAudio.pause(); vBusy=false; speechSynthesis.cancel(); }catch(e){} } }
 $('bSet').onclick=openSettings;
@@ -736,6 +791,7 @@ function onPos(p, isSim){
   S.pos=p; S.lastFix=Date.now();
   const ll=[p.lon,p.lat];
   meMk.setLngLat(ll).setRotation(S.mode==='nav'?p.heading:0);
+  if(S.mode==='nav'&&CAR&&CAR.ok) CAR.pos(p.lon,p.lat,p.heading||0);
   if(!meShown){ meMk.addTo(map); meShown=true; applyTheme(false); if(S.mode==='home') map.jumpTo({center:ll,zoom:16.6,pitch:V3.pitch,bearing:-20}); }
   updateSpeed();
   checkHazards();
@@ -1510,6 +1566,16 @@ function phrase(step, prev){
   let say=ins; if(name){ say=say.split(' ('+name+')').join(''); if(onto&&say.endsWith(onto)) say=say.slice(0,-onto.length); }
   return {ins, say, bridge, icon};
 }
+/* تصحيح الكوبري من بيانات الخريطة (طالع/نازل/تفضل تحت) */
+function applyBridge(ph,bz,step){
+  if(!bz) return ph; const t=step.maneuver.type, mod=step.maneuver.modifier||'', sd=side(mod);
+  if(t==='roundabout'||t==='rotary'||t==='arrive'||t==='depart'||(/^(right|left|sharp right|sharp left|uturn)$/.test(mod)&&t!=='fork'&&t!=='on ramp'&&t!=='off ramp')) return ph;
+  const name=step.name||'', onto=name&&!isBridge(name)?' على '+name:'';
+  if(bz.b==='up'&&ph.bridge!=='up'){ ph.bridge='up'; ph.icon='up'; ph.ins=ph.say=(sd&&t!=='continue'&&t!=='new name'?'خليك '+sd+' واطلع الكوبري':'اطلع الكوبري'); }
+  else if(bz.b==='down'&&ph.bridge!=='down'){ ph.bridge='down'; ph.icon='down'; ph.say=sd?'انزل من الكوبري ناحية ال'+sd:'انزل من الكوبري'; ph.ins=ph.say+onto; }
+  else if(bz.b==='under'){ ph.bridge='under'; ph.uside=bz.side; ph.icon='straight'; ph.say='خليك تحت، ماتطلعش الكوبري'; ph.ins=ph.say+onto; }
+  return ph;
+}
 const ARROWS={
   straight:'M60 108 V30 M36 52 L60 26 L84 52',
   right:'M44 108 V60 Q44 42 62 42 H96 M76 22 L98 42 L76 62',
@@ -1528,6 +1594,7 @@ function arrowSvg(icon, bridge){
   let extra='';
   if(bridge==='up') extra='<path d="M14 98 H106" style="stroke:var(--navAcc)" stroke-width="6" stroke-dasharray="10 8"/><text x="60" y="118" style="fill:var(--navAcc)" font-size="13" text-anchor="middle" font-weight="700">كوبري</text>';
   if(bridge==='down') extra='<path d="M14 30 H106" style="stroke:var(--navAcc)" stroke-width="6" stroke-dasharray="10 8"/>';
+  if(bridge==='under') extra='<path d="M8 40 H112" style="stroke:var(--navAcc)" stroke-width="9" opacity=".55"/><path d="M8 52 H112" style="stroke:var(--navAcc)" stroke-width="3" opacity=".55"/>';
   return extra+`<path d="${ARROWS[icon]||ARROWS.straight}" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 function laneSvg(ind){
@@ -1545,125 +1612,169 @@ function lanesFor(step){
   return null;
 }
 
-/* ================== منظر التقاطع 3D (three.js) ================== */
-let JV=null, jvLoading=null, jvKey='';
-function loadJV(){
+/* ================== منظر التقاطع 3D + عربيتك 3D (nav3d.js فوق three.js) ================== */
+var JV=null, CAR=null, jvLoading=null;
+const CAR_DEF={shape:'sport',color:'pearl'};
+function carPref(){ try{ return Object.assign({},CAR_DEF,JSON.parse(localStorage.getItem('mishwar_car')||'{}')); }catch(e){ return Object.assign({},CAR_DEF); } }
+function loadScript(src){ return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
+/* three.js + nav3d.js بيتحمّلوا مرة واحدة بس لما تبدأ الملاحة أو تفتح الجراج. لو النت فصل: الشاشة بتشتغل بالسهم العادي */
+function loadNav3D(){
   if(jvLoading) return jvLoading;
-  jvLoading=new Promise(res=>{ const sc=document.createElement('script'); sc.src='https://unpkg.com/three@0.128.0/build/three.min.js'; sc.onload=()=>{ try{ const J=makeJV(); if(J&&J.init($('jv'))){ JV=J; } }catch(e){} res(JV); }; sc.onerror=()=>res(null); document.head.appendChild(sc); });
+  jvLoading=(window.THREE?Promise.resolve():loadScript('https://unpkg.com/three@0.128.0/build/three.min.js'))
+    .then(()=>window.MishwarNav3D?0:loadScript('nav3d.js?v=1')).then(()=>window.MishwarNav3D||null).catch(()=>{ jvLoading=null; return null; });
   return jvLoading;
 }
-function makeJV(){
-// 3D junction view for the top half of the navigation screen (three.js r128)
-const JV3=(()=>{
- if(!window.THREE)return null;
- const T=THREE;let R=null,scene,cam,host,raf=0,dash=null,movers=[],arrowMat=null,cfg=null,speed=0,last=0,visible=false;
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let sd=5;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
- function init(el){host=el;try{R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})}catch(e){return false}
-  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.outputEncoding=T.sRGBEncoding;host.appendChild(R.domElement);R.domElement.className='jv3';
-  scene=new T.Scene();cam=new T.PerspectiveCamera(52,1,.5,600);
-  new ResizeObserver(size).observe(host);size();return true}
- function size(){if(!R)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw()}
- const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o));
- /* ألوان المنظر حسب الثيم: نهار أزرق فاتح، ليل كحلي، فخم أسود ودهبي */
- function jvPal(){const t=document.documentElement.dataset.theme;
-  if(t==='lux')return{sky:['#000000','#121110','#2a261e'],fog:'#1d1a15',ground:'#1b1b1d',side:'#3a3833',bld:['#2a2a2e','#232327','#313036','#3a3428']};
-  if(t==='night')return{sky:['#05080f','#101a30','#233456'],fog:'#1a2640',ground:'#23272f',side:'#4a505b',bld:['#343a46','#2c313c','#3d4452','#2f3d55']};
-  return{sky:['#5f8fd0','#a9c8ec','#e8f0fa'],fog:'#c9d9ee',ground:'#5a616c',side:'#9aa1ab',bld:['#c9ced6','#b9c0ca','#d8dce2','#a3b4c8']};}
- function skyTex(){const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);const P=jvPal();gr.addColorStop(0,P.sky[0]);gr.addColorStop(.55,P.sky[1]);gr.addColorStop(1,P.sky[2]);g.fillStyle=gr;g.fillRect(0,0,2,256);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
- function clear(){while(scene.children.length){const o=scene.children.pop();o.traverse&&o.traverse(x=>{x.geometry&&x.geometry.dispose();x.material&&(Array.isArray(x.material)?x.material.forEach(m=>m.dispose()):x.material.dispose())})}movers=[];dash=null}
- function box(w,h,d,mat,x,y,z,g){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(g||scene).add(m);return m}
- function plane(w,d,mat,x,y,z,g,ry=0){const m=new T.Mesh(new T.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.rotation.z=ry;m.position.set(x,y,z);(g||scene).add(m);return m}
- function laneArrow(kind,mat){const s=new T.Shape();// pointing -Z in xz after rotation
-  if(kind=='right'||kind=='left'){const k=kind=='right'?1:-1;s.moveTo(-.18,1.6);s.lineTo(.18,1.6);s.lineTo(.18,-.1);s.lineTo(.18*k+.6*k,-.1);s.lineTo(.6*k+.18*k,-.45);s.lineTo(1.15*k,.05);s.lineTo(.6*k+.18*k,.55);s.lineTo(.6*k+.18*k,.2);s.lineTo(-.18*k,.2);s.lineTo(-.18*k,1.6);}
-  else{s.moveTo(-.18,1.6);s.lineTo(.18,1.6);s.lineTo(.18,-.3);s.lineTo(.5,-.3);s.lineTo(0,-1.2);s.lineTo(-.5,-.3);s.lineTo(-.18,-.3);s.lineTo(-.18,1.6)}
-  const g=new T.ShapeGeometry(s);g.scale(1,-1,1);const m=new T.Mesh(g,mat);m.rotation.x=-Math.PI/2;return m}
- function bigArrow(pts){const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2])));
-  const lux=document.documentElement.dataset.theme==='lux'; arrowMat=M(lux?'#E2BE6A':'#4F6BFF',{emissive:lux?'#A9822F':'#3550E6',emissiveIntensity:.55,roughness:.35,metalness:lux?.35:.1});
-  const g=new T.Group();const tube=new T.Mesh(new T.TubeGeometry(curve,64,.55,14,false),arrowMat);g.add(tube);
-  const outline=new T.Mesh(new T.TubeGeometry(curve,64,.72,14,false),new T.MeshBasicMaterial({color:'#ffffff',side:T.BackSide}));g.add(outline);
-  const end=curve.getPoint(1),tan=curve.getTangent(1);const head=new T.Mesh(new T.ConeGeometry(1.5,3,24),arrowMat);head.position.copy(end).addScaledVector(tan,1.3);head.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),tan);g.add(head);
-  const ho=new T.Mesh(new T.ConeGeometry(1.75,3.5,24),new T.MeshBasicMaterial({color:'#ffffff',side:T.BackSide}));ho.position.copy(head.position);ho.quaternion.copy(head.quaternion);g.add(ho);scene.add(g)}
- // roads: road(w,len,x,y,z0,dir) laid along -Z from z0
- function build(c){clear();cfg=c;sd=7;
-  const P=jvPal();scene.background=skyTex();scene.fog=new T.Fog(P.fog,90,260);
-  scene.add(new T.HemisphereLight('#dbe8ff','#2b2f36',.6));const sun=new T.DirectionalLight('#ffffff',.9);sun.position.set(-30,60,20);scene.add(sun);
-  const asphalt=M('#26292e'),asphaltHi=M('#33363c'),ground=M(P.ground),side=M(P.side),white=new T.MeshBasicMaterial({color:'#f2f4f7',side:T.DoubleSide}),yellow=new T.MeshBasicMaterial({color:'#f5c542'}),blue=new T.MeshBasicMaterial({color:document.documentElement.dataset.theme==='lux'?'#D4AF5A':'#4F6BFF',transparent:true,opacity:.42}),blueSolid=new T.MeshBasicMaterial({color:document.documentElement.dataset.theme==='lux'?'#E9CC84':'#7D93FF',side:T.DoubleSide});
-  const n=c.lanes.length,LW=3.6,W=n*LW;const lx=i=>-W/2+LW*(i+.5);
-  const elev=c.kind=='down'?7:0;// camera on bridge deck
-  plane(600,600,ground,0,-.05,-150);
-  // main road ahead
-  const len=c.kind=='right'||c.kind=='left'?40:200;const z0=6;
-  plane(W,len+z0,asphalt,0,elev,z0-(len+z0)/2);
-  if(elev){box(W+1.2,1.2,220,M('#7c838e'),0,elev-.7,-100);for(let z=-10;z>-200;z-=24){box(1.4,elev,1.4,M('#6b727d'),-W/2+1,elev/2-.6,z);box(1.4,elev,1.4,M('#6b727d'),W/2-1,elev/2-.6,z)}
-   box(.3,1,220,M('#cfd4db'),-W/2-.3,elev+.5,-100);}
-  // curbs
-  box(.35,.25,len+z0,side,-W/2-.2,elev+.12,z0-(len+z0)/2);box(.35,.25,len+z0,side,W/2+.2,elev+.12,z0-(len+z0)/2);
-  // lane highlight on chosen lanes up to junction
-  const jz=c.kind=='straight'?-120:-34;
-  c.lanes.forEach((l,i)=>{if(l.v)plane(LW-.25,Math.abs(jz-z0),blue,lx(i),elev+.02,(z0+jz)/2)});
-  // dashed dividers (moving group)
-  dash=new T.Group();scene.add(dash);const segL=3,gap=6;
-  for(let i=1;i<n;i++)for(let z=z0;z>jz-60;z-=segL+gap)plane(.16,segL,white,-W/2+LW*i,elev+.03,z-segL/2,dash);
-  plane(.18,len+z0,white,-W/2+.25,elev+.03,z0-(len+z0)/2);plane(.18,len+z0,white,W/2-.25,elev+.03,z0-(len+z0)/2);
-  // painted lane arrows
-  c.lanes.forEach((l,i)=>{const a=laneArrow(l.i,l.v?blueSolid:white);a.position.set(lx(i),elev+.04,-12);a.scale.set(1.25,1.25,1.25);scene.add(a)});
-  // junction geometry + big arrow
-  const ch=c.lanes.map((l,i)=>l.v?i:-1).filter(i=>i>=0);const cx=ch.length?(lx(ch[0])+lx(ch[ch.length-1]))/2:0;
-  const k=c.kind;
-  if(k=='right'||k=='left'){const s=k=='right'?1:-1;plane(90,8,asphalt,s*(W/2+45),0,jz-4);plane(W,40,asphalt,0,0,jz-28);// cross street + continuation
-   for(let x=W/2+4;x<W/2+90;x+=9)plane(3,.16,white,s*x,.03,jz-4);
-   box(.35,.25,90,side,s*(W/2+45),.12,jz+.2,null).rotation.y=Math.PI/2;
-   bigArrow([[cx,1.6,0],[cx,1.6,jz+12],[cx+s*1.5,1.6,jz+2],[s*(W/2+6),1.6,jz-4],[s*(W/2+20),1.6,jz-4]])}
-  else if(k=='uturn'){box(.8,.5,140,yellow,0,.25,-60);plane(W,10,asphalt,-W,0,jz-2);plane(W*2,10,asphalt,0,0,jz-6);
-   bigArrow([[cx,1.6,0],[cx,1.6,jz+4],[cx+1,1.6,jz-8],[-cx-W*.3,1.6,jz-8],[-cx-W*.6,1.6,jz+2],[-cx-W*.6,1.6,jz+14]])}
-  else if(k=='up'||k=='under'){const s=c.side=='left'?-1:1;const rx=s*(W/2+3.8);// ramp lane rising beside main road
-   const rampLen=60,h=8;const ramp=new T.Mesh(new T.BoxGeometry(7,.6,rampLen),asphaltHi);ramp.position.set(rx,h/2,jz-rampLen/2);ramp.rotation.x=Math.atan2(h,rampLen);scene.add(ramp);
-   box(.3,.9,rampLen,M('#d5dae1'),rx+s*3.6,h/2+.6,jz-rampLen/2).rotation.x=Math.atan2(h,rampLen);
-   // overpass deck crossing ahead + pillars
-   box(160,1.2,12,M('#8f96a1'),0,h,jz-rampLen-6);box(160,.8,.4,M('#dfe3e8'),0,h+1,jz-rampLen-.2);
-   for(let x=-70;x<=70;x+=17)if(Math.abs(x)>W/2+2)box(1.6,h,1.6,M('#767d88'),x,h/2-.6,jz-rampLen-6);
-   plane(7,Math.abs(jz-z0),asphalt,rx,0,(z0+jz)/2);
-   if(k=='up')bigArrow([[cx,1.6,0],[cx,1.6,jz+14],[rx,1.8,jz+2],[rx,h/2+2,jz-rampLen/2],[rx,h+2.2,jz-rampLen+6]]);
-   else bigArrow([[cx,1.6,0],[cx,1.6,jz-20],[cx,1.6,jz-rampLen-2],[cx,1.6,jz-rampLen-22]])}
-  else if(k=='fork'){const s=c.side=='left'?-1:1;const rx=s*(W/2+3.8);
-   plane(7,Math.abs(jz-z0),asphalt,rx,0,(z0+jz)/2);
-   const br=new T.Mesh(new T.PlaneGeometry(7.5,90),asphalt);br.rotation.x=-Math.PI/2;br.rotation.z=-s*0.42;br.position.set(rx+s*18,0.01,jz-40);scene.add(br);
-   bigArrow([[cx,1.6,0],[cx,1.6,jz+14],[rx,1.6,jz+2],[rx+s*9,1.6,jz-20],[rx+s*22,1.6,jz-48]])}
-  else if(k=='round'){const R0=14;const ring=new T.Mesh(new T.RingGeometry(R0-1,R0+7,48),asphalt);ring.rotation.x=-Math.PI/2;ring.position.set(0,.01,jz-R0-3);scene.add(ring);
-   const isl=new T.Mesh(new T.CircleGeometry(R0-1,40),M('#3f7d4a'));isl.rotation.x=-Math.PI/2;isl.position.set(0,.03,jz-R0-3);scene.add(isl);
-   plane(W,60,asphalt,0,0,jz-2*R0-34);plane(60,W,asphalt,R0+34,0,jz-R0-3);plane(60,W,asphalt,-R0-34,0,jz-R0-3);
-   const cz=jz-R0-3,r=R0+3;bigArrow([[cx,1.6,0],[r*.35,1.6,cz+r*.95],[r,1.6,cz],[r*.7,1.6,cz-r*.7],[0,1.6,cz-r],[0,1.6,cz-r-22]])}
-  else if(k=='down'){const s=c.side=='left'?-1:1;const rx=s*(W/2+3.8);const rl=60;const ramp=new T.Mesh(new T.BoxGeometry(7,.6,rl),asphaltHi);ramp.position.set(rx,elev/2,jz-rl/2);ramp.rotation.x=-Math.atan2(elev,rl);scene.add(ramp);
-   plane(7,Math.abs(jz-z0),asphalt,rx,elev,(z0+jz)/2);
-   bigArrow([[cx,elev+1.6,0],[cx,elev+1.6,jz+14],[rx,elev+1.6,jz+2],[rx,elev/2+1.8,jz-rl/2],[rx,1.8,jz-rl+4]])}
-  else bigArrow([[cx,1.6,0],[cx,1.6,-30],[cx,1.6,-60]]);
-  // city blocks on both sides (moving with speed)
-  const bmat=P.bld.map((c,i)=>M(c,i===3?{metalness:.25,roughness:.45}:{}));
-  for(const s of[-1,1])for(let z=0;z>-190;z-=14+rnd()*10){const h=8+rnd()**1.5*38,w=8+rnd()*10,d=10+rnd()*6;const x=s*(W/2+(k=='right'&&s==1||k=='left'&&s==-1?14:9)+w/2+rnd()*6+(k=='up'||k=='down'||k=='under'||k=='fork'?9:0)+(k=='round'?26:0)+(k=='fork'&&(c.side=='left'?-1:1)==s?22:0));
-   if((k=='right'&&s==1||k=='left'&&s==-1)&&z<jz+8&&z>jz-14)continue;const b=box(w,h,d,bmat[Math.floor(rnd()*4)],x,h/2,z);movers.push(b)}
-  // camera
-  cam.position.set(0,elev+8.5,9);cam.lookAt(0,elev,-34);draw()}
- function draw(){if(R&&scene&&cam)R.render(scene,cam)}
- function loop(t){raf=0;if(!visible)return;const dt=Math.min(.1,(t-(last||t))/1000);last=t;
-  if(!reduce&&speed>0&&dash){const dz=speed/3.6*dt*.6;dash.position.z=(dash.position.z+dz)%9;}
-  if(arrowMat&&!reduce)arrowMat.emissiveIntensity=.45+.25*Math.sin(t/380);
-  draw();raf=requestAnimationFrame(loop)}
- return{init,set(c){const key=JSON.stringify(c);if(key!==(cfg&&cfg._k)){build(c);cfg._k=key}},speed(v){speed=v},show(on){visible=on;if(R)R.domElement.style.display=on?'block':'none';if(on&&!raf){last=0;raf=requestAnimationFrame(loop)}}}
-})();
-
-return JV3; }
-function jvKind(icon){ return {right:'right','sharp right':'right',left:'left','sharp left':'left',uturn:'uturn',up:'up',down:'down','slight right':'fork','slight left':'fork',round:'round'}[icon]||'straight'; }
-function jvUpdate(ph, step, toTurn, ln){
-  if(!JV) return;
-  const near=toTurn<700, kind=near?jvKind(ph.icon):'straight', mod=(step&&step.maneuver.modifier)||'', side=/left/.test(mod)?'left':'right';
-  let lanes=ln&&near?ln.map(l=>({i:/right/.test(l.ind)?'right':(/left/.test(l.ind)?'left':'straight'),v:!!l.ok})):null;
-  if(!lanes){ const n=3; lanes=[]; for(let i=0;i<n;i++) lanes.push({i:'straight',v:true});
-    if(kind==='right'){ lanes.forEach((l,i)=>l.v=i===n-1); lanes[n-1].i='right'; }
-    else if(kind==='left'||kind==='uturn'){ lanes.forEach((l,i)=>l.v=i===0); lanes[0].i='left'; }
-    else if(kind!=='straight'&&kind!=='round'){ lanes.forEach((l,i)=>l.v=side==='left'?i===0:i===n-1); } }
-  const k=kind+side+TH.cur+JSON.stringify(lanes); if(k===jvKey) return; jvKey=k;
-  try{ JV.set({kind,side,lanes,th:TH.cur}); }catch(e){}
+function loadJV(){
+  return loadNav3D().then(M=>{ if(!M) return null;
+    if(!JV){ try{ JV=M.createJV($('jv')); if(JV) JV.car(carPref()); }catch(e){ JV=null; } }
+    if(!CAR){ try{ CAR=M.carLayer(map); CAR.set(carPref()); }catch(e){ CAR=null; } }
+    return JV; });
+}
+function carOn(on){
+  if(!CAR) return;
+  if(on){ if(CAR.add()){ meEl.classList.add('car3d'); if(S.pos) CAR.pos(S.pos.lon,S.pos.lat,S.pos.heading||0); } }
+  else { CAR.remove(); meEl.classList.remove('car3d'); }
+}
+const normA=a=>{ a=((a%360)+360)%360; return a>180?a-360:a; };
+/* ---------- الكباري من بيانات الخريطة: هل المسار طالع الكوبري، نازل منه، ولا فاضل تحته؟ ---------- */
+function deckAt(p,brg,tol,lat){ /* أعلى سطح كوبري ماشي في نفس اتجاهك على بُعد tol متر (lat: [من,لحد] بُعد جانبي) */
+  if(!V3.bridges.length) return null;
+  const gx=Math.floor(p[0]/4e-4), gy=Math.floor(p[1]/4e-4); let best=null; const P=lp(p);
+  for(let x=gx-1;x<=gx+1;x++) for(let y=gy-1;y<=gy+1;y++) for(const i of (V3.grid.get(x+':'+y)||[])){
+    const s=V3.bridges[i], A=P.f(s.a), B=P.f(s.b), dx=B[0]-A[0], dy=B[1]-A[1], L2=dx*dx+dy*dy||1;
+    const t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/L2)), qx=A[0]+t*dx, qy=A[1]+t*dy, d=Math.hypot(qx,qy);
+    if(lat?(d<lat[0]||d>lat[1]):d>tol) continue;
+    const sb=bearing(s.a,s.b), ad=angDiff(sb,brg); if(ad>22&&ad<158) continue;
+    const fwd=ad<90, h=s.h0+(s.h1-s.h0)*t, rise=fwd?s.h1-s.h0:s.h0-s.h1;
+    /* الجنب: + يمين، - شمال (بالنسبة لاتجاهك) */
+    const side=(qx*Math.cos(rad(brg))-qy*Math.sin(rad(brg)))>0?1:-1;
+    if(!best||h>best.h) best={h,rise,d,side};
+  }
+  return best;
+}
+function routeH(x,d){ const p=ptAlong(x,d), b=bearing(ptAlong(x,d-4),ptAlong(x,d+4)); const k=deckAt(p,b,2.6); return k?k.h:0; }
+function bridgeAt(N,at){
+  if(!V3.bridges.length) return undefined;
+  const x=N.x, before=Math.max(routeH(x,at-45),routeH(x,at-20)), af=[35,70,120].map(k=>routeH(x,at+k)), upA=af.filter(h=>h>2.5).length>=2;
+  if(before<1.5&&upA) return {b:'up'};
+  if(before>2.5&&af[2]<1.5&&af[1]<3) return {b:'down'};
+  if(before<1.5&&!upA){ for(const k of [15,40,70]){ const p=ptAlong(x,at+k), b=bearing(ptAlong(x,at+k-4),ptAlong(x,at+k+4)), r=deckAt(p,b,0,[3,16]);
+    if(r&&r.h>.6&&r.h<6.5&&r.rise>.05) return {b:'under',side:r.side>0?'right':'left'}; } }
+  return null;
+}
+/* طلعة كوبري جنبك وإنت المفروض تفضل تحت (من غير لفّة في الطريق): بندوّر قدامك لحد ٧٠٠ متر */
+function rampAhead(N,limit){
+  if(!V3.bridges.length) return null; const x=N.x;
+  for(let d=N.along+50; d<Math.min(limit,N.along+700,N.total-30); d+=20){
+    if(routeH(x,d)>1.5) return null; /* إحنا نفسنا طالعين الكوبري */
+    const p=ptAlong(x,d), b=bearing(ptAlong(x,d-4),ptAlong(x,d+4)), r=deckAt(p,b,0,[3,14]);
+    if(r&&r.h>.4&&r.h<3&&r.rise>.05){ /* لازم الطلعة تكمّل لفوق قدامك */
+      const q=ptAlong(x,d+50), r2=deckAt(q,b,0,[2,26]); if(r2&&r2.h>r.h+1&&routeH(x,d+50)<1.5) return {at:Math.round(d/10)*10, side:r.side>0?'right':'left'}; } }
+  return null;
+}
+/* ---------- كل الشوارع اللي في التقاطع (من بيانات الطريق أو من الخريطة نفسها) ---------- */
+const ROADCLS=new Set(['motorway','trunk','primary','secondary','tertiary','minor','unclassified','residential','living_street']);
+function roadLines(){ try{ return map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'}); }catch(e){ return []; } }
+function circleArms(L,rc,mustNear,feats){ /* زوايا الطرق اللي بتقطع دايرة نص قطرها rc حوالين النقطة L */
+  const P=lp(L), out=[];
+  for(const f of feats){ const pr=f.properties||{}; if(!ROADCLS.has(pr.class)||pr.brunnel==='bridge'||pr.brunnel==='tunnel') continue;
+    const g=f.geometry, parts=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]);
+    for(const c of parts){ const q=c.map(P.f); let near=Infinity;
+      for(let i=0;i<q.length-1;i++){ const A=q[i],B=q[i+1],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/((dx*dx+dy*dy)||1))); near=Math.min(near,Math.hypot(A[0]+t*dx,A[1]+t*dy)); }
+      if(near>mustNear) continue;
+      for(let i=0;i<q.length-1;i++){ const A=q[i],B=q[i+1],ra=Math.hypot(A[0],A[1]),rb=Math.hypot(B[0],B[1]); if((ra-rc)*(rb-rc)>0) continue;
+        const t=(rc-ra)/((rb-ra)||1), X=A[0]+(B[0]-A[0])*t, Y=A[1]+(B[1]-A[1])*t; const inward=rb<ra;
+        out.push({b:(Math.atan2(X,Y)/rad(1)+360)%360, in1:pr.oneway==1&&inward||pr.oneway==-1&&!inward}); } } }
+  const m=[]; for(const o of out.sort((a,b)=>a.b-b.b)){ const k=m.find(z=>angDiff(z.b,o.b)<20); if(k){ k.in1=k.in1&&o.in1; } else m.push(Object.assign({},o)); }
+  return m;
+}
+function armsFor(N,i){
+  const x=N.x, at=N.stepStart[i], st=x.steps[i];
+  const H=bearing(ptAlong(x,at-25),ptAlong(x,at-2)), O=bearing(ptAlong(x,at+2),ptAlong(x,at+25)), oa=normA(O-H);
+  let arms=[]; const it=(st.intersections||[])[0];
+  if(it&&it.bearings&&it.bearings.length>2) it.bearings.forEach((b,k)=>{ if(k!==it.in) arms.push(normA(b-H)); });
+  else { const L=st.maneuver.location||ptAlong(x,at); arms=circleArms(L,24,9,roadLines()).map(o=>normA(o.b-H)); }
+  arms=arms.filter(a=>Math.abs(a)<160);
+  const m=[]; for(const a of arms){ if(!m.some(z=>Math.abs(normA(z-a))<16)) m.push(a); }
+  let oi=-1, od=31; m.forEach((a,k)=>{ const dd=Math.abs(normA(a-oa)); if(dd<od){ od=dd; oi=k; } });
+  if(oi<0){ m.push(oa); oi=m.length-1; }
+  return m.map((a,k)=>({a:Math.round(k===oi?oa:a),out:k===oi}));
+}
+function fitCircle(q){ /* Kasa: أقرب دايرة لنقط القوس */
+  let sx=0,sy=0,sxx=0,syy=0,sxy=0,sxz=0,syz=0,sz=0; const n=q.length;
+  for(const [x,y] of q){ const z=x*x+y*y; sx+=x; sy+=y; sxx+=x*x; syy+=y*y; sxy+=x*y; sxz+=x*z; syz+=y*z; sz+=z; }
+  const M=[[sxx,sxy,sx],[sxy,syy,sy],[sx,sy,n]], v=[-sxz,-syz,-sz];
+  const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const d0=det(M); if(Math.abs(d0)<1e-9) return null; const col=k=>M.map((r,i)=>r.map((c,j)=>j===k?v[i]:c));
+  const D=det(col(0))/d0, E=det(col(1))/d0, F=det(col(2))/d0, cx=-D/2, cy=-E/2, r2=cx*cx+cy*cy-F; if(r2<=0) return null;
+  return {cx,cy,r:Math.sqrt(r2)};
+}
+function ringFor(N,i){
+  const x=N.x, st=x.steps[i], ex=Math.max(1,st.maneuver.exit||1), a0=N.stepStart[i], a1=N.stepStart[i+1]!=null?N.stepStart[i+1]:a0+(st.distance||40);
+  const H=bearing(ptAlong(x,a0-25),ptAlong(x,a0-2));
+  const tmpl=()=>{ const n=Math.max(ex+1,4), arms=[]; for(let k=1;k<n;k++) arms.push({p:Math.round(normA(180-k*360/n)),exit:k===ex,n:k}); return {r:16,arms,t:1}; };
+  if(a1-a0<12) return tmpl();
+  const o=ptAlong(x,a0), P=lp(o), q=[]; for(let d=a0; d<=a1; d+=3) q.push(P.f(ptAlong(x,d)));
+  const c=fitCircle(q); if(!c||c.r<5||c.r>70) return tmpl();
+  const C=P.b([c.cx,c.cy]), pa=p=>bearing(C,p), entry=pa(o);
+  const rel=b=>Math.round(normA(b-entry+180)); void H;
+  const exitB=pa(ptAlong(x,a1)); const arms=[{p:rel(exitB),exit:true}];
+  for(const a of circleArms(C,c.r+16,c.r+10,roadLines())){ const p=rel(a.b); if(Math.abs(normA(p-180))<28) continue; if(arms.some(z=>Math.abs(normA(z.p-p))<22)) continue; arms.push({p,exit:false,in1:a.in1}); }
+  /* الترقيم: المخارج بس (مش الشوارع اللي بتدخل الميدان بس)، والمخرج بتاعك لازم ياخد نفس الرقم اللي الصوت قاله */
+  const trav=p=>((180-p)%360+360)%360, ord=arms.filter(a=>!a.in1||a.exit).sort((a,b)=>trav(a.p)-trav(b.p));
+  const ci=ord.findIndex(a=>a.exit);
+  if(ci<ex-1){ /* ناقص مخارج في البيانات: نحط شوارع في النص عشان الرسمة تطابق رقم المخرج */
+    const lo=ci>0?trav(ord[ci-1].p):20, hi=trav(ord[ci].p), miss=ex-1-ci;
+    for(let k=1;k<=miss;k++){ const t=lo+(hi-lo)*k/(miss+1); arms.push({p:Math.round(normA(180-t)),exit:false}); } return ringFor2(arms,ex,c.r); }
+  return ringFor2(arms,ex,c.r);
+}
+function ringFor2(arms,ex,r){ const trav=p=>((180-p)%360+360)%360; const ord=arms.filter(a=>!a.in1||a.exit).sort((a,b)=>trav(a.p)-trav(b.p)), ci=ord.findIndex(a=>a.exit);
+  ord.forEach((a,k)=>{ a.n=ex+(k-ci); if(a.n<1) a.n=null; }); return {r:Math.round(r),arms:arms.map(a=>({p:a.p,exit:!!a.exit,n:a.n==null?null:a.n}))}; }
+/* ---------- تغيير الحارة: ناحية إيه؟ ---------- */
+function laneKind(ind){ return /uturn/.test(ind)?'uturn':(/right/.test(ind)?'right':(/left/.test(ind)?'left':'straight')); }
+function lcSide(step,ln,ph){
+  if(ph.bridge==='under') return ph.uside==='right'?'left':(ph.uside==='left'?'right':null);
+  if(ln&&ln.length>1){ const idx=ln.map((l,k)=>l.ok?k:-1).filter(k=>k>=0), n=ln.length; if(!idx.length||idx.length===n) return null;
+    const lo=idx[0], hi=idx[idx.length-1]; return lo>0&&hi===n-1?'right':(lo===0&&hi<n-1?'left':(lo>0&&hi<n-1?'mid':null)); }
+  const t=step.maneuver.type, mod=step.maneuver.modifier||'';
+  if(t==='arrive'||t==='depart') return null;
+  if(t==='roundabout'||t==='rotary') return (step.maneuver.exit||1)<=1?'right':null;
+  if(/uturn/.test(mod)) return 'left';
+  if(ph.bridge==='up'||ph.bridge==='down'||t==='fork'||t==='on ramp'||t==='off ramp'||/right|left/.test(mod)) return /left/.test(mod)?'left':(/right/.test(mod)?'right':null);
+  return null;
+}
+/* الطريق واسع (رئيسي) قبل اللفّة؟ بنقول "خد الحارة" بس على الطرق اللي فيها أكتر من حارة */
+function wideRoadAt(p,brg){ let f=[]; try{ f=map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation',filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary']]]}); }catch(e){ return null; }
+  if(!f.length) return null; const P=lp(p);
+  for(const x of f){ const g=x.geometry, parts=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]);
+    for(const c of parts) for(let i=0;i<c.length-1;i++){ const A=P.f(c[i]),B=P.f(c[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/((dx*dx+dy*dy)||1)));
+      if(Math.hypot(A[0]+t*dx,A[1]+t*dy)<14){ const ad=angDiff(bearing(c[i],c[i+1]),brg); if(ad<30||ad>150) return true; } } }
+  return false; }
+const LC_TXT={right:'ابدأ خد الحارة اليمين',left:'ابدأ خد الحارة الشمال',mid:'خليك في الحارات اللي في النص'};
+/* ---------- وصف المنظر اللي فوق ---------- */
+function jvDesc(N,i,step,ph,toTurn,ln,lc){
+  const d={th:TH.cur,seed:i+3}, t=step.maneuver.type, mod=step.maneuver.modifier||'';
+  let lanes=ln&&ln.length>1?ln.map(l=>({i:laneKind(l.ind),v:!!l.ok})):null;
+  const near=toTurn<800&&t!=='depart';
+  if(!near) d.kind='straight';
+  else if(ph.icon==='arrive') d.kind='arrive';
+  else if(ph.bridge){ d.kind='bridge'; d.bridge=ph.bridge; d.bside=ph.bridge==='under'?(ph.uside||'right'):(/left/.test(mod)?'left':(/right/.test(mod)?'right':'')); }
+  else if(t==='roundabout'||t==='rotary'){ d.kind='round'; d.ring=(N.ring[i]=N.ring[i]||ringFor(N,i)); }
+  else if(/uturn/.test(mod)) d.kind='uturn';
+  else if(/sharp|^right$|^left$/.test(mod)&&t!=='fork'&&t!=='on ramp'&&t!=='off ramp'&&t!=='merge'){ d.kind='turn'; if(!N.arms[i]||N.arms[i].length<2&&toTurn<400) N.arms[i]=armsFor(N,i); d.arms=N.arms[i]; }
+  else if(/slight/.test(mod)||t==='fork'||t==='on ramp'||t==='off ramp'||t==='merge'){ d.kind='fork'; d.side=/left/.test(mod)?'left':'right'; }
+  else d.kind='straight';
+  if(!lanes){ const n=3; lanes=[0,1,2].map(()=>({i:'straight',v:true})); const k=d.kind, sd=/left/.test(mod)?'left':'right';
+    if(k==='turn'){ const o=(d.arms||[]).find(a=>a.out)||{a:sd==='left'?-90:90}; const r=o.a>0; lanes.forEach((l,j)=>l.v=r?j===n-1:j===0); lanes[r?n-1:0].i=r?'right':'left'; }
+    else if(k==='uturn'){ lanes.forEach((l,j)=>l.v=j===0); lanes[0].i='uturn'; }
+    else if(k==='fork'){ lanes.forEach((l,j)=>l.v=sd==='left'?j<n-1:j>0); }
+    else if(k==='bridge'&&d.bridge==='under'){ const r=d.bside==='right'; lanes.forEach((l,j)=>l.v=r?j<n-1:j>0); }
+    else if(k==='bridge'){ const r=d.bside==='right', l0=d.bside==='left'; lanes.forEach((l,j)=>l.v=r?j===n-1:(l0?j===0:j===1)); }
+    else if(k==='round'&&(step.maneuver.exit||1)<=1){ lanes.forEach((l,j)=>l.v=j===n-1); } }
+  d.lanes=lanes;
+  if(near&&d.kind!=='arrive'){ const nm=step.name||(ph.bridge==='up'?'الكوبري':''); if(nm) d.sign=nm.length>26?nm.slice(0,25)+'…':nm; }
+  if(lc&&lc!=='mid'&&near) d.lc=lc;
+  return d;
 }
 
 /* ================== navigation ================== */
@@ -1682,7 +1793,7 @@ function turnPoints(steps, line, cum){
 function startNav(sim, again){
   const x=S.routes[S.sel]; if(!x) return;
   const line=x.line, cum=[0]; for(let i=1;i<line.length;i++) cum.push(cum[i-1]+dist(line[i-1],line[i]));
-  S.nav={x,line,cum,stepStart:turnPoints(x.steps,line,cum),idx:0,along:0,jumps:0,stepI:1,said:{},total:cum[cum.length-1],dur:x.rt.duration,dest:S.place,mode:S.tmode||'car',t0:Date.now()};
+  S.nav={x,line,cum,stepStart:turnPoints(x.steps,line,cum),idx:0,along:0,jumps:0,stepI:1,said:{},total:cum[cum.length-1],dur:x.rt.duration,dest:S.place,mode:S.tmode||'car',t0:Date.now(),bz:{},lc:{},tb:{},ring:{},arms:{}};
   x.cum=cum; hideFast();
   S.routes=[x]; S.sel=0; drawRoutes();
   S.mode='nav'; S.follow=true; S.offCount=0;
@@ -1690,7 +1801,7 @@ function startNav(sim, again){
   $('nav').classList.remove('hide'); $('navbar').classList.remove('hide'); $('sheet').classList.add('hide'); $('top').classList.add('hide'); $('side').classList.add('hide');
   bOpacity(); meEl.classList.add('nav'); $('bMute').innerHTML=svgI(S.voice?'volume':'volume-off');
   map.setPadding({top:window.innerHeight*0.46,bottom:90,left:0,right:0});
-  jvKey=''; loadJV().then(J=>{ if(J&&S.mode==='nav'){ $('nav').classList.add('j3'); J.show(true); jvKey=''; navTick(); } });
+  loadJV().then(J=>{ if(S.mode!=='nav') return; if(J){ $('nav').classList.add('j3'); J.show(true); } if(S.tmode!=='walk'&&S.tmode!=='bike') carOn(true); navTick(); });
   toNative({type:'keepAwake',on:true});
   if(sim){ startSim(); } else {
     if(!again){ const p0=phrase(x.steps[0]); speak(p0.say+'، والمشوار حوالي '+voiceMin(x.rt.duration)+' دقيقة'); }
@@ -1703,7 +1814,7 @@ function endNav(){
   document.body.classList.remove('navmode');
   $('nav').classList.add('hide'); $('navbar').classList.add('hide'); $('sheet').classList.remove('hide'); $('top').classList.remove('hide'); $('side').classList.remove('hide');
   bOpacity(); meEl.classList.remove('nav'); map.setPadding({top:0,bottom:0,left:0,right:0});
-  if(JV) JV.show(false); $('nav').classList.remove('j3');
+  if(JV) JV.show(false); $('nav').classList.remove('j3'); carOn(false); $('lcTip').classList.add('hide');
   toNative({type:'keepAwake',on:false});
   if(destMk){destMk.remove();destMk=null;}
   map.easeTo({pitch:V3.pitch,bearing:0,zoom:16});
@@ -1734,9 +1845,17 @@ function navTick(){
   /* which maneuver is next */
   let i=N.stepI; while(i<N.x.steps.length-1 && N.stepStart[i]<=N.along+5) i++;
   if(N.stepI!==i){ N.stepI=i; draw3DRoute(); }
-  const step=N.x.steps[i], prev=N.x.steps[i-1];
-  const toTurn=Math.max(0,N.stepStart[i]-N.along);
-  const ph=phrase(step, prev);
+  let step=N.x.steps[i], key=i+':', toTurn=Math.max(0,N.stepStart[i]-N.along), stepAt=N.stepStart[i];
+  const prev=N.x.steps[i-1];
+  let ph=phrase(step, prev);
+  /* الكباري من الخريطة نفسها: طالع، نازل، ولا تفضل تحت (أدق من اسم الشارع) */
+  if(!(i in N.bz) && toTurn<900){ const bz=bridgeAt(N,stepAt); if(bz!==undefined && (toTurn<450||bz)) N.bz[i]=bz; }
+  applyBridge(ph, N.bz[i], step);
+  /* طلعة كوبري جنبك من غير لفّة في الطريق: "خليك تحت، ماتطلعش الكوبري" */
+  if(N.mode==='car' && now-(N.vAt||0)>2000){ N.vAt=now; const v0=N.virt; N.virt=rampAhead(N, stepAt-150)||(v0&&v0.at>N.along-5?v0:null); }
+  if(N.virt && N.virt.at>N.along-5 && N.virt.at<stepAt-120){ const vs=N.virt;
+    step={maneuver:{type:'continue',modifier:'straight',location:ptAlong(N.x,vs.at)},name:'',distance:0,_v:1}; key='v'+vs.at+':'; stepAt=vs.at; toTurn=Math.max(0,vs.at-N.along);
+    ph={ins:'خليك تحت، ماتطلعش الكوبري',say:'خليك تحت، ماتطلعش الكوبري',bridge:'under',uside:vs.side,icon:'straight'}; }
   const fd=fmtDist(toTurn);
   $('nDist').innerHTML=`${fd.n} <small>${fd.u}</small>`;
   $('nIns').textContent=ph.ins;
@@ -1745,11 +1864,22 @@ function navTick(){
   const br=$('bridge');
   if(ph.bridge==='up'){ br.innerHTML=svgI('building-bridge-2')+'اطلع الكوبري'; br.classList.remove('hide'); }
   else if(ph.bridge==='down'){ br.innerHTML=svgI('building-bridge-2')+'انزل من الكوبري'; br.classList.remove('hide'); }
+  else if(ph.bridge==='under'){ br.innerHTML=svgI('building-bridge-2')+'خليك تحت الكوبري'; br.classList.remove('hide'); }
   else br.classList.add('hide');
-  const ln=lanesFor(step);
+  const ln=step._v?null:lanesFor(step);
   $('lanes').innerHTML = ln && toTurn<1500 ? ln.map(l=>`<div class="lane ${l.ok?'ok':''}">${laneSvg(l.ind)}</div>`).join('') : '';
-  jvUpdate(ph, step, toTurn, ln); if(JV) JV.speed((p.speed||0)*3.6);
-  const nx=N.x.steps[i+1];
+  /* تغيير الحارة: قبل اللفّة أو الكوبري بـ ٢٠ ثانية تقريباً (أقل حاجة ٢٢٠ متر)، صوت + سهم */
+  const vk=Math.max(p.speed||0,4), lcStart=Math.min(800,Math.max(220,vk*20));
+  if(!(key in N.lc) && toTurn<=lcStart){ let sd=lcSide(step,ln,ph);
+    if(sd && !(ln&&ln.length>1)){ const q=ptAlong(N.x,Math.max(0,stepAt-60)), w=wideRoadAt(q,bearing(ptAlong(N.x,Math.max(0,stepAt-70)),q));
+      const t=step.maneuver.type; if(w===false || (w===null && !(ph.bridge||t==='fork'||t==='on ramp'||t==='off ramp'))) sd=null; }
+    N.lc[key]=sd||null; }
+  const lc=N.lc[key]||null, lcOn=!!lc && toTurn<=lcStart && toTurn>25;
+  const tip=$('lcTip'); if(lcOn){ tip.innerHTML=`<span class="la ${lc}">${svgI(lc==='mid'?'arrow-big-up':'arrow-big-up')}</span>${LC_TXT[lc]}`; tip.classList.remove('hide'); } else tip.classList.add('hide');
+  /* شريط بيقرّب لحد اللفّة */
+  if(!N.tb[key]) N.tb[key]=Math.min(800,Math.max(60,toTurn)); $('tbar').style.setProperty('--p',step.maneuver.type==='depart'?0:Math.max(0,Math.min(1,1-toTurn/N.tb[key])));
+  if(JV){ try{ JV.set(jvDesc(N,i,step,ph,toTurn,ln,lcOn?lc:null)); JV.progress(toTurn,(p.speed||0)*3.6); }catch(e){ console.log('jv',e); } }
+  const nx=step._v?N.x.steps[i]:N.x.steps[i+1];
   $('nextUp').textContent = nx && nx.maneuver.type!=='arrive' && (N.stepStart[i+1]-N.stepStart[i])<400 ? 'وبعدها على طول: '+phrase(nx,step).ins : '';
   /* ETA */
   const left=Math.max(0,N.total-N.along), secs=N.dur*(left/N.total);
@@ -1765,13 +1895,17 @@ function navTick(){
   const nowD=Math.min(90,Math.max(18,v*4));            /* ~٤ ثواني قبل اللفّة (الـ GPS متأخر ثانية + الكلام بياخد ثانيتين) */
   const nearD=Math.min(500,Math.max(120,v*12));        /* ~١٢ ثانية: "بعد ١٥٠ متر، خش يمين" */
   const farD=Math.min(1500,Math.max(400,v*30));        /* ~٣٠ ثانية: "بعد ٥٠٠ متر، خش يمين" */
-  const key=i+':', stepLen=N.stepStart[i]-(N.stepStart[i-1]||0);
+  const stepLen=step._v?1e9:stepAt-(N.stepStart[i-1]||0);
+  const lcSay = lc && !N.said[key+'l'] ? '، '+LC_TXT[lc] : '';
   if(step.maneuver.type==='arrive'){ if(toTurn<40 && !N.said[key+'a']){ N.said[key+'a']=1; speak(ph.say); setTimeout(()=>{ if(S.mode==='nav') endNav(); },6000);} }
   else if(step.maneuver.type!=='depart'){
-    const then = nx&&nx.maneuver.type!=='arrive'&&(N.stepStart[i+1]-N.stepStart[i])<Math.max(150,v*10) ? '، وبعدها على طول '+phrase(nx,step).say : '';
+    const nxAt=step._v?N.stepStart[i]:N.stepStart[i+1];
+    const then = nx&&nx.maneuver.type!=='arrive'&&(nxAt-stepAt)<Math.max(150,v*10) ? '، وبعدها على طول '+phrase(nx,step).say : '';
     if(toTurn<=nowD){ if(!N.said[key+'n']){ N.said[key+'n']=N.said[key+'m']=N.said[key+'f']=1; speak('دلوقتي، '+ph.say+(N.said[key+'t']?'':then), true); } }
-    else if(toTurn<=nearD){ if(!N.said[key+'m'] && toTurn>nowD+30){ N.said[key+'m']=N.said[key+'f']=1; N.said[key+'t']=!!then; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say+then); } }
-    else if(toTurn<=farD){ if(!N.said[key+'f'] && toTurn>nearD+100 && stepLen>nearD+150){ N.said[key+'f']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say); } }
+    else if(toTurn<=nearD){ if(!N.said[key+'m'] && toTurn>nowD+30){ N.said[key+'m']=N.said[key+'f']=1; N.said[key+'t']=!!then; const l2=toTurn>=100?lcSay:''; if(l2) N.said[key+'l']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say+l2+then); } }
+    else if(toTurn<=farD){ if(!N.said[key+'f'] && toTurn>nearD+100 && stepLen>nearD+150){ N.said[key+'f']=1; const l2=toTurn<=lcStart+150?lcSay:''; if(l2) N.said[key+'l']=1; speak('بعد '+fmtDist(toTurn).say+'، '+ph.say+l2); } }
+    /* لو مفيش جملة اتقالت لسه وإحنا في مسافة تغيير الحارة: نقولها لوحدها (قبل اللفّة بـ ١٠٠ متر على الأقل) */
+    if(lcOn && !N.said[key+'l'] && !N.said[key+'m'] && toTurn>=Math.max(110,nearD+40)){ N.said[key+'l']=1; speak(LC_TXT[lc]); }
   }
   /* camera follows the driver */
   if(S.follow){
