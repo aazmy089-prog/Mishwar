@@ -47,7 +47,9 @@ async function install(context,ctx){
     if(u.startsWith('https://app.local/')){ let p=decodeURIComponent(new URL(u).pathname.slice(1))||'index.html'; const f=path.join(REPO,p);
       const lc=ctx.cfg.local||{}; if(lc.mode==='abort'&&!p.endsWith('index.html')) return route.abort();
       if(fs.existsSync(f)&&fs.statSync(f).isFile()){ const ct=p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.json')?'application/json':p.endsWith('.mp3')?'audio/mpeg':p.endsWith('.png')?'image/png':'text/plain; charset=utf-8';
-        return route.fulfill({status:200,contentType:ct,body:fs.readFileSync(f)}); }
+        const hd=ctx.cfg.lm&&p.endsWith('index.html')?{'last-modified':ctx.cfg.lm}:{};
+        if(req.method()==='HEAD') return route.fulfill({status:200,contentType:ct,headers:hd,body:''});
+        return route.fulfill({status:200,contentType:ct,headers:hd,body:fs.readFileSync(f)}); }
       return route.fulfill({status:404,body:'nf'}); }
     const s=svc(u); ctx.count[s||'other']=(ctx.count[s||'other']||0)+1;
     if(s==='cdn'){ const m=u.match(/unpkg\.com\/(@?[^@/]+(?:\/[^@/]+)?)@[^/]+\/(.*)$/); const f=m&&path.join(NM,m[1],m[2]);

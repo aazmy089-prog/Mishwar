@@ -68,6 +68,15 @@ a{color:inherit}
 .i{width:24px;height:24px;flex:none;display:inline-block;vertical-align:middle}
 .ico{--c:var(--acc);width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 12%,var(--card));color:var(--c)}
 [data-theme=night] .ico{background:color-mix(in srgb,var(--c) 24%,var(--card));color:color-mix(in srgb,var(--c) 55%,#fff)}
+/* أيقونات الشاشة الرئيسية: مربعات ناعمة بتدرّج زي أيقونات تطبيقات آبل، وظل خفيف بلونها */
+.ico.lg{border-radius:19px;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 55%,color-mix(in srgb,var(--c) 82%,#000) 100%);color:#fff;box-shadow:0 6px 14px color-mix(in srgb,var(--c) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+[data-theme=night] .ico.lg{color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+[data-theme=lux] .ico.lg{background:linear-gradient(160deg,#2A2722,#121110);color:#E9CC84;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 0 0 1px rgba(212,175,90,.45),inset 0 1px 0 rgba(255,236,190,.12)}
+.hello{margin:2px 4px 16px}.hello small{display:block;color:var(--mute);font-size:14px;font-weight:500}.hello b{display:block;font-size:22px;font-weight:700;letter-spacing:-.2px;margin-top:1px}
+[data-theme=lux] .hello b{background:linear-gradient(90deg,#F0D78F,#C9A24A);-webkit-background-clip:text;background-clip:text;color:transparent}
+#top::before{content:'';position:absolute;inset:0 0 -40px 0;background:linear-gradient(var(--bg),transparent);opacity:.75;pointer-events:none;z-index:-1}
+.welcome{text-align:center;padding-top:6px}.welcome .logo{width:76px;height:76px;border-radius:22px;margin:0 auto 12px;display:block;box-shadow:var(--sh2)}
+.welcome h2{justify-content:center;font-size:24px}.welcome .sub{margin-bottom:16px}
 .ico .i{width:22px;height:22px;stroke-width:2.1}
 .ico.sm{width:32px;height:32px}.ico.sm .i{width:18px;height:18px}
 .ico.lg{width:58px;height:58px}.ico.lg .i{width:28px;height:28px}
@@ -618,7 +627,7 @@ function sunUp(lat,lon,d){ const rd=Math.PI/180, n=Math.floor((d-Date.UTC(d.getU
 function themeNow(){ if(TH.pref!=='auto') return TH.pref; const p=S.pos||{lat:30.04,lon:31.24}; return sunUp(p.lat,p.lon,new Date())?'day':'night'; }
 const MAPC={
   day:{bg:'#F3F3EF',res:'#EEEDE8',park:'#D8ECD1',grass:'#DCEDD3',sand:'#F2EDDC',water:'#A6CCF0',wline:'#A6CCF0',minor:'#FFFFFF',minorC:'#DCDAD4',sec:'#FFFFFF',secC:'#D2CFC6',pri:'#FFEFC4',priC:'#E3C987',mot:'#FFE19C',motC:'#D6AE57',path:'#FFFFFF',rail:'#C8CBD2',
-    aero:'#EAE9E4',hosp:'#F7E6E9',school:'#EEECDF',b:['#E3E6EC','#D8DCE5','#CAD1DE','#B8C2D4'],label:'#4A5263',halo:'#FFFFFF',place:'#1C2130',wlab:'#3F6EA8',poi:'#6B7280',
+    aero:'#EAE9E4',hosp:'#F7E6E9',school:'#EEECDF',b:['#EEEFF3','#E5E8EE','#D9DEE7','#C9D1DE'],label:'#4A5263',halo:'#FFFFFF',place:'#1C2130',wlab:'#3F6EA8',poi:'#6B7280',
     sky:{'sky-color':'#9CC4F2','horizon-color':'#EAF1FA','fog-color':'#F1F3F6'},light:0.45,deck:'#F6F2E8',pier:'#B6BCC7',route:'#3550E6',routeC:'#1F35B5',alt:'#A3ADCB',altC:'#7C88AD',rt3d:'#4361F2',arrow:'#FFFFFF',theme:'#ffffff'},
   night:{bg:'#0F131A',res:'#121722',park:'#12231A',grass:'#132219',sand:'#191915',water:'#0B2137',wline:'#123150',minor:'#272D3A',minorC:'#191E27',sec:'#2F3646',secC:'#1C222D',pri:'#3C4358',priC:'#252B3A',mot:'#5C5234',motC:'#383220',path:'#222733',rail:'#2D3340',
     aero:'#161B24',hosp:'#1C1519',school:'#191915',b:['#1C212B','#222836','#293040','#333B4E'],label:'#AEB5C3',halo:'#0F131A',place:'#E6E9F0',wlab:'#6F95C6',poi:'#8B93A3',
@@ -674,6 +683,16 @@ function openSettings(){
 }
 function setVoice(on){ S.voice=on; localStorage.setItem('mishwar_voice',on?'1':'0'); const b=$('bMute'); if(b) b.innerHTML=svgI(on?'volume':'volume-off'); if(on) speak('أنا معاك'); else { try{ vq.length=0; vAudio.pause(); vBusy=false; speechSynthesis.cancel(); }catch(e){} } }
 $('bSet').onclick=openSettings;
+/* أول فتحة بعد الشكل الجديد: نعرّف المستخدم بالثيمات ويختار على طول */
+function openWelcome(){
+  const card=(k,l,bg,road,route)=>`<button class="th ${TH.pref===k?'sel':''}" data-th="${k}"><span class="pv" style="background:${bg}"><i style="top:22px;background:${road}"></i><i style="top:44px;background:${road};right:30%"></i><u style="background:${route}"></u></span>${l}</button>`;
+  modal(`<div class="welcome"><img class="logo" src="icon-180.png" alt=""><h2>مشوار بشكله الجديد</h2><p class="sub">اختار الشكل اللي يعجبك، وتقدر تغيّره في أي وقت من زرار الترس اللي جنب البحث</p>
+    <div class="themes">${card('auto','تلقائي','linear-gradient(90deg,#F3F3EF 50%,#0F131A 50%)','#C9CFDA','#3550E6')}${card('day','أبيض ونيلي','#F3F3EF','#FFFFFF','#3550E6')}${card('lux','أسود ودهبي','#0A0A0B','#2A2A2E','linear-gradient(135deg,#F0D78F,#A9822F)')}</div>
+    <button class="big" id="wGo">يلا بينا</button></div>`);
+  $('mbox').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{ TH.pref=b.dataset.th; localStorage.setItem('mishwar_theme',TH.pref); applyTheme(true); openWelcome(); });
+  localStorage.setItem('mishwar_welcome2','1'); $('wGo').onclick=closeModal;
+}
+if(!localStorage.getItem('mishwar_welcome2')) setTimeout(()=>{ if($('modal').classList.contains('hide')&&S.mode==='home') openWelcome(); },900);
 $('bMute').onclick=()=>setVoice(!S.voice);
 window.onNative = function(m){
   if(m.type==='pos') onPos(m);
@@ -1685,6 +1704,8 @@ const HOME_TILES=[['fuel','⛽','بنزينة'],['pharmacy','💊','صيدلية
 function renderSheet(){
   const sh=$('sheet'); let h='<div class="grip"></div>';
   if(S.mode==='home'){
+    const hr=new Date().getHours();
+    h+=`<div class="hello"><small>${hr<12&&hr>=4?'صباح الخير':'مساء الخير'}</small><b>رايح فين النهارده؟</b></div>`;
     h+=`<div class="tiles">${HOME_TILES.map(([k,e,l])=>`<button class="tile" ${k[0]==='#'?'id="'+k.slice(1)+'"':'data-c="'+k+'"'}>${k==='#hRep'?icoN('alert-triangle','#E8930C','lg'):ico(e,'lg')}${l}</button>`).join('')}</div>`;
   } else if(S.mode==='list'){
     h+=`<h2>${esc(S.list.label)} قريبة منك</h2>`+S.list.items.slice(0,8).map((r,i)=>resRow(r,i)).join('')+`<div class="row"><button class="big gray" id="back">رجوع</button></div>`;
