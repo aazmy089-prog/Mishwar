@@ -13,10 +13,23 @@ function routeJson(from,to,n){ // L-shaped route with real-looking OSRM steps
     legs:[{steps:[step('depart',undefined,d1,'شارع التحرير',from),step('turn','right',d2,'كوبري ٦ أكتوبر',mid),step('arrive',undefined,0,'',to)]}]});
   return {code:'Ok',routes};
 }
+function ttRouteJson(from,to,n,c,isRef){ // TomTom calculateRoute answer: same L-shaped road, with a jam + lanes + coded instructions
+  const mid=[to[0],from[1]]; const seg=(a,b,k)=>Array.from({length:k+1},(_,i)=>[a[0]+(b[0]-a[0])*i/k,a[1]+(b[1]-a[1])*i/k]);
+  const line=seg(from,mid,20).concat(seg(mid,to,20).slice(1)); const d=(a,b)=>Math.hypot((a[0]-b[0])*96000,(a[1]-b[1])*111000);
+  const d1=d(from,mid), d2=d(mid,to), L=d1+d2; const delay=c.delay??300;
+  const routes=[]; for(let k=0;k<(n||3);k++){ const better=isRef&&k===1&&c.better; const tt=Math.round(L/12)+delay-(better?c.better:0)+(isRef||k===0?0:k*90);
+    routes.push({summary:{lengthInMeters:Math.round(L+(k&&!better?k*400:0)),travelTimeInSeconds:tt,trafficDelayInSeconds:k?0:delay,noTrafficTravelTimeInSeconds:Math.round(L/12)},
+      legs:[{points:line.map(p=>({latitude:p[1],longitude:p[0]}))}],
+      sections:[{startPointIndex:4,endPointIndex:12,sectionType:'TRAFFIC',simpleCategory:'JAM',magnitudeOfDelay:k?1:2,delayInSeconds:k?60:delay},
+        {startPointIndex:15,endPointIndex:20,sectionType:'LANES',lanes:[{directions:['LEFT']},{directions:['STRAIGHT']},{directions:['RIGHT'],follow:'RIGHT'}]}],
+      guidance:{instructions:[{routeOffsetInMeters:0,travelTimeInSeconds:0,point:{latitude:from[1],longitude:from[0]},pointIndex:0,maneuver:'DEPART',street:'شارع التحرير'},
+        {routeOffsetInMeters:Math.round(d1),travelTimeInSeconds:Math.round(d1/12),point:{latitude:mid[1],longitude:mid[0]},pointIndex:20,maneuver:'TURN_RIGHT',turnAngleInDecimalDegrees:90,street:'كوبري ٦ أكتوبر'},
+        {routeOffsetInMeters:Math.round(L),travelTimeInSeconds:tt,point:{latitude:to[1],longitude:to[0]},pointIndex:40,maneuver:'ARRIVE'}]}}); }
+  return {formatVersion:'0.0.12',routes}; }
 const STYLE={version:8,sources:{e:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},layers:[{id:'bg',type:'background',paint:{'background-color':'#eef0e8'}},{id:'lbl',type:'symbol',source:'e',layout:{'text-field':['get','name']}}]};
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=','base64');
 const svc=u=>{ const h=new URL(u).host+new URL(u).pathname;
-  if(h.includes('api.tomtom.com')) return h.includes('nearbySearch')?'ttNearby':'tomtom';
+  if(h.includes('api.tomtom.com')) return h.includes('/routing/')?'ttRoute':h.includes('/traffic/')?'ttTraffic':h.includes('nearbySearch')?'ttNearby':'tomtom';
   if(h.includes('photon.komoot')) return 'photon'; if(h.includes('nominatim')) return 'nominatim';
   if(h.includes('valhalla')) return 'valhalla'; if(h.includes('project-osrm')) return 'osrm';
   if(h.includes('overpass')) return 'overpass'; if(h.includes('openfreemap')) return 'tiles';
@@ -34,6 +47,8 @@ function body(s,u,req,ctx){ const q=new URL(u); const lat=+(q.searchParams.get('
       if(s==='valhalla'){ try{ const b=JSON.parse(req.postData()||'{}'); from=[b.locations[0].lon,b.locations[0].lat]; to=[b.locations[1].lon,b.locations[1].lat]; }catch(e){} }
       else { const m=u.match(/driving\/([\d.-]+),([\d.-]+);([\d.-]+),([\d.-]+)/); if(m){ from=[+m[1],+m[2]]; to=[+m[3],+m[4]]; } }
       return routeJson(from,to,ctx.n); }
+    case 'ttRoute': { const m=u.match(/calculateRoute\/([\d.-]+),([\d.-]+):([\d.-]+),([\d.-]+)/); const from=m?[+m[2],+m[1]]:[31.2357,30.0444], to=m?[+m[4],+m[3]]:[31.25,30.06];
+      const isRef=req.method()==='POST'; return ttRouteJson(from,to,isRef?(ctx.better?2:1):ctx.n,ctx,isRef); }
     case 'overpass': { const d=decodeURIComponent((req.postData()||'').replace(/^data=/,'')); const m=d.match(/around:(\d+),([\d.-]+),([\d.-]+)/); const la=m?+m[2]:30.05, lo=m?+m[3]:31.24;
       if(d.includes('way(')) return {elements:[{type:'way',id:1,tags:{highway:'primary',maxspeed:String(ctx.maxspeed??60),name:'شارع رمسيس'},geometry:[{lat:la-0.001,lon:lo-0.001},{lat:la+0.001,lon:lo+0.001}]}]};
       if(d.includes('traffic_calming')) return {elements:[{type:'node',id:11,lat:la+0.0008,lon:lo,tags:{traffic_calming:'bump'}},{type:'node',id:12,lat:la+0.002,lon:lo,tags:{highway:'speed_camera'}},{type:'node',id:13,lat:la+0.0005,lon:lo,tags:{highway:'traffic_signals'}}]};
@@ -55,7 +70,7 @@ async function install(context,ctx){
     if(s==='tiles'){ if((ctx.cfg.tiles||{}).mode==='abort') return route.abort();
       if(ctx.cfg.realmap){ try{ const r=await require('./realmap').handle(u); if(r) return route.fulfill({status:200,contentType:r.ct,body:r.body,headers:{'access-control-allow-origin':'*'}}); }catch(e){ console.log('realmap',e.message); } return route.fulfill({status:404,body:''}); }
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(STYLE)}); }
-    if(s==='sat') return route.fulfill({status:200,contentType:'image/png',body:PNG});
+    if(s==='sat'||(s==='ttTraffic'&&!(ctx.cfg.ttTraffic||{}).mode)) return route.fulfill({status:200,contentType:'image/png',body:PNG});
     if(s==='overture'&&ctx.cfg.realmap) return route.continue();
     if(s==='font') return route.continue().catch(()=>{});
     if(s==='overture'||s==='here'||!s) return route.abort();
@@ -70,10 +85,10 @@ async function install(context,ctx){
         case '500': case '429': case '403': case '503': return route.fulfill({status:+c.mode,contentType:'text/html',body:'<html>busy</html>'});
         case 'badjson': return route.fulfill({status:200,contentType:'application/json',body:'{"results":[{"pos'});
         case 'html': return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Access Denied</title>'});
-        case 'empty': return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(s==='nominatim'?[]:s==='photon'?{features:[]}:s==='overpass'?{elements:[]}:s==='valhalla'||s==='osrm'?{code:'NoRoute',message:'No path could be found'}:{results:[]})});
+        case 'empty': return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(s==='nominatim'?[]:s==='photon'?{features:[]}:s==='overpass'?{elements:[]}:s==='valhalla'||s==='osrm'?{code:'NoRoute',message:'No path could be found'}:s==='ttRoute'?{formatVersion:'0.0.12',routes:[]}:{results:[]})});
         default: return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body(s,u,req,c))});
       }
     }catch(e){}
   });
 }
-module.exports={install,routeJson,enc6};
+module.exports={install,routeJson,ttRouteJson,enc6};
