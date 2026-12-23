@@ -2,10 +2,11 @@ const {chromium}=require('playwright'); require('fs').mkdirSync(__dirname+'/out'
 const ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'];
 async function launch(){ return chromium.launch({args:ARGS}); }
 // scale: shrink long timers (timeouts, intervals) so slow-network scenarios finish quickly
-async function open(browser,{cfg={},realmap=false,dark=false,welcome=false,geo={latitude:30.0444,longitude:31.2357},scale=1,storage=null,noGeo=false,viewport={width:390,height:844},wait=2500}={}){
+async function open(browser,{cfg={},realmap=false,dark=false,welcome=false,geo={latitude:30.0444,longitude:31.2357},scale=1,storage=null,noGeo=false,v3=false,viewport={width:390,height:844},wait=2500}={}){
   const ctx=await browser.newContext({viewport,geolocation:noGeo?undefined:geo,permissions:noGeo?[]:['geolocation'],locale:'ar-EG',deviceScaleFactor:1,colorScheme:dark?'dark':'light'});
   if(realmap) cfg=Object.assign({realmap:true},cfg); const m={cfg}; await install(ctx,m);
-  await ctx.addInitScript(([scale,storage,welcome])=>{
+  await ctx.addInitScript(([scale,storage,welcome,v3])=>{
+    if(!v3 && !localStorage.getItem('mishwar_v3')) localStorage.setItem('mishwar_v3','0');
     if(!welcome && !localStorage.getItem('mishwar_welcome2')) localStorage.setItem('mishwar_welcome2','1');
     if(storage) for(const [k,v] of Object.entries(storage)) localStorage.setItem(k,v);
     if(scale!==1){ const st=window.setTimeout, si=window.setInterval; window.setTimeout=(f,ms,...a)=>st(f,ms>=1000?ms*scale:ms,...a); window.setInterval=(f,ms,...a)=>si(f,ms>=1000?ms*scale:ms,...a); }
@@ -13,7 +14,7 @@ async function open(browser,{cfg={},realmap=false,dark=false,welcome=false,geo={
     window.addEventListener('error',e=>window.__err.push(String(e.message)));
     window.addEventListener('unhandledrejection',e=>window.__err.push('rej '+String(e.reason&&e.reason.message||e.reason)));
     addEventListener('DOMContentLoaded',()=>{ /* hooks set after app script */ });
-  },[scale,storage,welcome]);
+  },[scale,storage,welcome,v3]);
   const page=await ctx.newPage(); const errs=[];
   page.on('pageerror',e=>errs.push(e.message));
   await page.goto('https://app.local/index.html');
