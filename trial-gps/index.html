@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مشوار، تجربة الطريق</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--card:#fff;--ink:#17212e;--mut:#5a6675;--acc:#0f62e6;--ok:#0b7a4b;--bad:#9a4a04;--soft:#eef1f5}
+*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}html,body{height:100%;overflow:hidden}
+body{font:500 16px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:#e9eef2}
+button,input{font:inherit;color:inherit}button{border:0;background:var(--soft);border-radius:13px;min-height:48px;padding:0 14px;font-weight:600;cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#map{position:fixed;inset:0}.card{position:fixed;background:var(--card);border-radius:16px;box-shadow:0 2px 12px rgba(23,33,46,.22);z-index:3}
+#top{top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;padding:10px 14px;max-width:520px;margin:auto}
+#top b{display:block;font-size:19px;line-height:1.35}#top span{color:var(--mut);font-size:15px}#top.warn b{color:var(--bad)}#top.good b{color:var(--ok)}
+#bot{bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;padding:10px;max-width:520px;margin:auto}
+#nums{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 14px;align-items:end;padding:0 6px 8px}#nums b{display:block;font-size:19px;font-variant-numeric:tabular-nums;line-height:1.2}#nums #v{font-size:36px}#nums span{font-size:13.5px;color:var(--mut)}
+.row{display:flex;gap:8px}.row button{flex:1}.row button{white-space:nowrap;padding:0 8px}#mark{flex:1.7!important;background:#b45309;color:#fff}.pri{background:var(--acc)!important;color:#fff!important}
+#re{position:fixed;left:12px;bottom:260px;z-index:3;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+dialog{border:0;border-radius:18px;padding:18px;margin:auto;width:min(480px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;color:inherit}dialog::backdrop{background:rgba(23,33,46,.55)}dialog h1{font-size:21px;margin-bottom:8px}dialog p,dialog li{margin-bottom:8px}dialog ul{padding-inline-start:20px}dialog button{width:100%;margin-top:8px}
+.warn2{background:#fdf0dc;color:#7a3a02;border-radius:12px;padding:10px 12px;font-weight:600}
+#q{width:100%;height:50px;border:2px solid #cfd6de;border-radius:13px;padding:0 14px;font-size:17px}#list button{text-align:start;padding:8px 14px;height:auto}#list small{display:block;font-weight:500;color:var(--mut)}
+.dot{width:26px;height:26px}.maplibregl-ctrl-attrib{font-size:11px!important}
+@media(orientation:landscape) and (max-height:480px){#top{right:10px;left:auto;margin:0;width:46vw}#bot{left:auto;margin:0;width:46vw;right:10px}#re{bottom:40px}}
+</style></head><body>
+<div id="map"></div><button id="re" hidden>ارجع لمكاني</button>
+<div class="card" id="top" role="status"><b id="t1">مستني إشارة المكان…</b><span id="t2"></span></div>
+<div class="card" id="bot"><div id="nums"><div><b id="v">--</b><span>كم/س</span></div><div><b id="acc">--</b><span>دقة المكان</span></div><div><b id="km">٠ كم</b><span id="cnt">مفيش علامات</span></div></div>
+<div class="row"><button id="mark">علّم مشكلة هنا</button><button id="dest">وجهة</button><button id="end">التقرير</button></div></div>
+<dialog id="start"><h1>تجربة مشوار على الطريق</h1><p class="warn2">لو إنت اللي سايق، سيب الموبايل للي جنبك. دي تجربة، وما تعتمدش عليها في الطريق. شغّل خرائط جوجل أو Waze كمان.</p><ul><li>هتشوف مكانك وسرعتك الحقيقيين على خريطة مصر.</li><li>لو حاجة غلط، اللي جنبك يدوس "علّم مشكلة هنا".</li><li>الشاشة لازم تفضل مفتوحة. لو اتقفلت أو فتحت تطبيق تاني، التسجيل بيقف.</li><li>خط مشوارك بيتحفظ على موبايلك إنت بس، لحد ما تبعته بنفسك. لو اخترت وجهة، مكانك ومكانها بيتبعتوا لخدمة الطرق (OSRM) والبحث (Photon).</li></ul><button class="pri" id="go">ابدأ</button></dialog>
+<dialog id="dd"><h1>رايح فين؟</h1><input id="q" placeholder="اكتب اسم المكان" autocomplete="off" aria-label="اسم المكان"><div id="list"></div><button id="nod" hidden>الغي الوجهة</button><button data-x>رجوع</button></dialog>
+<dialog id="mk"><h1>إيه المشكلة؟</h1><p id="mkp"></p><div id="kinds"></div><button data-x>إلغاء</button></dialog>
+<dialog id="rep"><h1>تقرير المشوار</h1><div id="rs"></div><p>الملف فيه خط مشوارك وأوقاته، يعني الأماكن اللي روحتها. ابعته للي تثق فيه بس.</p><button class="pri" id="send">ابعت الملف</button><button id="wipe">امسح وابدأ من جديد</button><button data-x>رجوع</button></dialog>
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script></body></html>
