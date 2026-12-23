@@ -34,7 +34,7 @@ const svc=u=>{ const h=new URL(u).host+new URL(u).pathname;
   if(h.includes('valhalla')) return 'valhalla'; if(h.includes('project-osrm')) return 'osrm';
   if(h.includes('overpass')) return 'overpass'; if(h.includes('openfreemap')) return 'tiles';
   if(h.includes('arcgisonline')) return 'sat'; if(h.includes('overturemaps')) return 'overture';
-  if(h.includes('unpkg.com')) return 'cdn'; if(/allorigins|codetabs|corsproxy|cors\.lol|everyorigin/.test(h)) return 'proxy';
+  if(h.includes('unpkg.com')) return 'cdn'; if(h.includes('cdn.jsdelivr.net')) return 'cdn3'; if(/allorigins|codetabs|corsproxy|cors\.lol|everyorigin/.test(h)) return 'proxy';
   if(h.includes('hereapi')) return 'here'; if(/fonts\.(googleapis|gstatic)\.com/.test(h)) return 'font'; return null; };
 const NAMES=['صيدلية العزبي','مستشفى الدمرداش','كافيه بيانكو','مطعم أبو طارق','بنزينة وطنية','بنك مصر','مسجد السيدة','سوبر ماركت خير زمان'];
 function body(s,u,req,ctx){ const q=new URL(u); const lat=+(q.searchParams.get('lat')||30.05), lon=+(q.searchParams.get('lon')||31.24);
@@ -61,12 +61,13 @@ async function install(context,ctx){
     const req=route.request(), u=req.url();
     if(u.startsWith('https://app.local/')){ let p=decodeURIComponent(new URL(u).pathname.slice(1))||'index.html'; const f=path.join(REPO,p);
       const lc=ctx.cfg.local||{}; if(lc.mode==='abort'&&!p.endsWith('index.html')) return route.abort();
-      if(fs.existsSync(f)&&fs.statSync(f).isFile()){ const ct=p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.json')?'application/json':p.endsWith('.mp3')?'audio/mpeg':p.endsWith('.png')?'image/png':'text/plain; charset=utf-8';
+      if(fs.existsSync(f)&&fs.statSync(f).isFile()){ const ct=p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.json')?'application/json':p.endsWith('.mp3')?'audio/mpeg':p.endsWith('.png')?'image/png':p.endsWith('.js')?'text/javascript':p.endsWith('.jpg')?'image/jpeg':'text/plain; charset=utf-8';
         const hd=ctx.cfg.lm&&p.endsWith('index.html')?{'last-modified':ctx.cfg.lm}:{};
         if(req.method()==='HEAD') return route.fulfill({status:200,contentType:ct,headers:hd,body:''});
         return route.fulfill({status:200,contentType:ct,headers:hd,body:fs.readFileSync(f)}); }
       return route.fulfill({status:404,body:'nf'}); }
     const s=svc(u); ctx.count[s||'other']=(ctx.count[s||'other']||0)+1;
+    if(s==='cdn3'&&/three@0\.170/.test(u)) return route.fulfill({path:path.join(NM,'three170','build','three.module.js'),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
     if(s==='cdn'){ const m=u.match(/unpkg\.com\/(@?[^@/]+(?:\/[^@/]+)?)@[^/]+\/(.*)$/); const f=m&&path.join(NM,m[1],m[2]);
       if((ctx.cfg.cdn||{}).mode==='abort') return route.abort(); if(f&&fs.existsSync(f)) return route.fulfill({status:200,contentType:f.endsWith('.css')?'text/css':'application/javascript',body:fs.readFileSync(f)}); return route.abort(); }
     if(s==='tiles'){ if((ctx.cfg.tiles||{}).mode==='abort') return route.abort();

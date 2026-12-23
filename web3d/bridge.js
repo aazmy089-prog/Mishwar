@@ -1,0 +1,25 @@
+// Puts the 3D view inside the navigation of the main app. The app keeps doing the routing, the voice and the position; this only draws what it knows.
+const cv=document.createElement('canvas');cv.id='live3d';cv.hidden=true;document.getElementById('map').after(cv);
+const st=document.createElement('style');st.textContent='#live3d{position:fixed;inset:0;width:100%;height:100%;z-index:1}#live3d[hidden]{display:none}body.v3on #nav{height:auto!important;min-height:0!important;max-height:none!important}body.v3on #jv{height:auto!important;min-height:0!important;background:none!important;position:static!important;display:block!important;flex:none!important}body.v3on #jv canvas{display:none!important}@media(orientation:landscape) and (max-height:520px){body.v3on #nav{left:auto!important;right:10px!important;top:10px!important;width:min(320px,42vw)!important;border-radius:18px!important}body.v3on #navbar{left:auto!important;right:10px!important;bottom:10px!important;width:min(320px,42vw)!important;border-radius:18px!important}}#v3t{position:fixed;left:12px;z-index:6;min-width:64px;min-height:48px;border:0;border-radius:14px;background:var(--card,#fff);color:var(--ink,#17212e);font:600 15px/1 inherit;box-shadow:0 2px 10px rgba(0,0,0,.22)}#v3t[hidden]{display:none}';document.head.append(st);
+const bt=document.createElement('button');bt.id='v3t';bt.hidden=true;document.body.append(bt);
+let G=null,want=false,key='',s=0,last=0,on=false,cu=0,busy=0,jt=0;try{want=localStorage.getItem('mishwar_v3')==='1'}catch(e){}
+const MODE={car:'car',moto:'moto',motorcycle:'moto',scooter:'scoot',bike:'bike',bicycle:'bike',walk:'walk',foot:'walk'};
+const near=(p,m)=>{const k=Math.cos(p[1]*Math.PI/180)*111320;return q=>Math.hypot((q[0]-p[0])*k,(q[1]-p[1])*110574)<m};
+function collect(at){const ok=near(at,460),F=(l,f)=>{try{return map.querySourceFeatures('openmaptiles',{sourceLayer:l,...f})}catch(e){return[]}},roads=[],blds=[],names=[];
+ for(const f of F('transportation')){const p=f.properties,c=p.class==='minor'||p.class==='minor_construction'?'minor':p.subclass==='pedestrian'?'pedestrian':p.class;if(p.brunnel==='tunnel')continue;const g=f.geometry,L=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const l of L)if(l.some(ok))roads.push({c,ramp:!!p.ramp,one:!!p.oneway,p:l})}
+ for(const f of F('building')){const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];for(const r of P)if(ok(r[0][0]))blds.push({h:+f.properties.render_height||0,p:r[0]})}
+ const sn=new Set();for(const f of F('poi')){const p=f.properties,n=p['name:ar']||p.name;if(!n||n.length>30||sn.has(n)||f.geometry.type!=='Point'||!ok(f.geometry.coordinates))continue;sn.add(n);names.push({n,p:f.geometry.coordinates,r:p.rank||99})}names.sort((a,b)=>a.r-b.r);return{roads,blds,names}}
+const night=()=>document.documentElement.dataset.theme?document.documentElement.dataset.theme!=='day':matchMedia('(prefers-color-scheme: dark)').matches;
+function place(){const b=document.getElementById('navbar'),r=b&&b.getBoundingClientRect();bt.style.bottom=(r&&r.height&&r.width>innerWidth*.6?innerHeight-r.top+12:16)+'px'}
+function set(v){want=v;try{localStorage.setItem('mishwar_v3',v?'1':'0')}catch(e){}bt.textContent=v?'خريطة':'3D';if(!v&&on)try{JV&&JV.show(true)}catch(e){}const s_=v&&on&&!!G;cv.hidden=!s_;document.body.classList.toggle('v3on',s_);if(v&&G)size()}
+const size=()=>G&&G.size(innerWidth,innerHeight,devicePixelRatio||1);addEventListener('resize',()=>{size();place()});bt.onclick=()=>set(!want);
+function feed(N,at,force){const now=performance.now();if(!force&&(now-cu<1500))return;cu=now;const c=collect(at);c.route=N.line;if(!c.roads.length&&!force)return;G.look(MODE[N.mode]||'car',night());G.feed(at,c)}
+function tick(t){requestAnimationFrame(tick);let N=null,p=null;try{if(S.mode==='nav'&&S.nav&&S.nav.line&&S.nav.line.length>1){N=S.nav;p=S.pos}}catch(e){}
+ if(!N||!p||N.mode==='metro'){if(on){on=false;cv.hidden=true;bt.hidden=true;key='';document.body.classList.remove('v3on')}return}
+ if(!on){on=true;bt.hidden=false;place();set(want)}if(!want)return;
+ if(!G){if(busy)return;busy=1;bt.textContent='بيحمّل…';import('./live3d.js').then(m=>{G=m.live(cv);size();key='';busy=0;set(want)}).catch(e=>{console.warn('3d '+e);busy=0;set(false);try{toast('الـ3D مش راضي يشتغل دلوقتي، كمّل على الخريطة',3500)}catch(_){}});return}
+ const dt=Math.min(.1,(t-last)/1000||0);last=t;if(G&&t-jt>1000){jt=t;try{JV&&JV.show(false)}catch(e){}}const at=[p.lon,p.lat],k=N.t0+':'+N.line.length;
+ if(k!==key){key=k;s=N.along;G.n=0;feed(N,at,true)}else if(G.far(at)>130||(!G.stat||!G.stat.roads||!G.stat.blds)&&(G.n=(G.n||0)+dt)<20)feed(N,at);
+ // the fix comes once a second: go on at the same speed between two fixes, then lean towards the next one
+ const age=N.tAt?Math.min(3,(Date.now()-N.tAt)/1000):0,to=Math.min(N.total,N.along+(p.speed||0)*age),e=to-s;s=Math.abs(e)>90?to:Math.max(e>-12?s:0,s+(p.speed||0)*dt+e*Math.min(1,dt*1.200));G.frame(s,p.speed||0,S.offCount>1?{p:at,h:p.heading||0}:null)}
+requestAnimationFrame(tick);window.v3={get G(){return G},set,collect};
