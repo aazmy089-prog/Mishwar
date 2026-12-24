@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from './three.min.js';
 // What you travel in, seen from behind. Forward is +y, up is +z, metres.
 // Car: "Car Concept" by Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0 (simplified and recoloured). The two-wheelers and the walker are built here.
 const V=(...a)=>new THREE.Vector3(...a),up=V(0,1,0);

@@ -134,8 +134,11 @@ a{color:inherit}
 /* الشيت اللي تحت */
 #sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:var(--r3) var(--r3) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.12);z-index:6;padding:8px 16px calc(16px + env(safe-area-inset-bottom));max-height:72vh;overflow:auto;border-top:1px solid var(--line)}
 .grip{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}
-.tile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.tiles{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 0}
+.tiles::-webkit-scrollbar{display:none}
+.tile{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 13px 0 11px;border:1px solid var(--line);border-radius:14px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.tile .ico{width:auto;height:auto;background:none;box-shadow:none;border:0;color:var(--c)}
+.tile .ico .i{width:20px;height:20px;color:var(--c);stroke:var(--c)}
 .tile:active .ico{transform:scale(.94)}
 .tile .ico{transition:transform .12s}
 .shead{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}
@@ -171,7 +174,7 @@ html[data-theme=night] .jchip.j1,html[data-theme=lux] .jchip.j1{background:#3A2A
 #fast b{flex:1;font-size:16px}#fast button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700}#fast .y{background:var(--ok);color:#fff}#fast .n{background:var(--elev);color:var(--ink2)}
 .small{font-size:12.5px;color:var(--mute);margin-top:10px;font-weight:400;line-height:1.6}
 /* شاشة الملاحة: النص اللي فوق */
-#nav{position:absolute;top:0;left:0;right:0;height:46%;background:var(--navTop);color:var(--navInk);z-index:7;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#nav{position:absolute;top:0;left:0;right:0;background:var(--navTop);color:var(--navInk);z-index:7;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(0,0,0,.25)}
 #nav .main{display:flex;gap:14px;align-items:center;flex:1}
 #arrow{width:112px;height:112px;flex:none;color:var(--navArrow)}
 #nav .dist{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
@@ -198,7 +201,7 @@ html[data-theme=night] .jchip.j1,html[data-theme=lux] .jchip.j1{background:#3A2A
 .x{width:52px;height:52px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center}
 .rep,.nbtn{width:52px;height:52px;border-radius:50%;background:var(--elev);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2)}
 .rep{color:var(--warn)}
-#simTag{position:absolute;top:calc(46% + 10px);right:12px;z-index:8;background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 12px;font-weight:700;font-size:14px}
+#simTag{position:absolute;bottom:176px;left:12px;z-index:8;background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 12px;font-weight:700;font-size:14px}
 #recenter{position:absolute;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:24px;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--sh2);border:1px solid var(--line);font-weight:600;font-size:16px;color:var(--acc)}
 /* نوافذ */
 #modal{position:absolute;inset:0;background:rgba(6,8,14,.45);z-index:20;display:flex;align-items:flex-end;animation:fade .18s}
@@ -208,6 +211,9 @@ html[data-theme=night] .jchip.j1,html[data-theme=lux] .jchip.j1{background:#3A2A
 .opt{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:var(--r1);background:var(--elev);border:1px solid var(--line);margin-bottom:8px;font-size:17px;font-weight:600;text-align:right}
 .opt.sel{border-color:var(--acc);background:var(--accSoft)}
 #toast{position:absolute;top:calc(78px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(14,18,32,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;padding:10px 18px;border-radius:16px;z-index:30;font-weight:600;font-size:15.5px;max-width:90%;text-align:center;box-shadow:var(--sh2)}
+/* وقت الملاحة الرسالة تنزل تحت، عشان ماتغطّيش على كلام اللفّة */
+body.navmode #toast{top:auto;bottom:236px}
+@media(orientation:landscape) and (max-height:520px){body.navmode #toast{bottom:16px}}
 [data-theme=lux] #toast{background:rgba(26,24,20,.94);color:#F4EFE4;border:1px solid rgba(212,175,90,.35)}
 .driver{display:flex;gap:12px;align-items:center;padding:12px;border-radius:var(--r2);background:var(--elev);margin:8px 0;border:1px solid var(--line)}
 .driver .av{width:56px;height:56px;border-radius:50%;background:var(--accSoft);color:var(--acc);display:grid;place-items:center}
@@ -391,6 +397,7 @@ const map = new maplibregl.Map({
   container:'map', style:'https://tiles.openfreemap.org/styles/liberty',
   center:[31.2357,30.0444], zoom:15.5, pitch:62, bearing:-20, maxPitch:78, attributionControl:{compact:true,customAttribution:'دليل الأماكن © Overture Maps Foundation (CDLA-Permissive-2.0)'}
 });
+{ let n=0; const fold=()=>{ if(++n>6) map.off('idle',fold); document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>e.classList.remove('maplibregl-compact-show')); }; map.on('idle',fold); }
 map.on('load',()=>{ document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>e.classList.remove('maplibregl-compact-show')); });
 map.on('dragstart',()=>{ if(S.mode==='nav'){ S.follow=false; showRecenter(); } });
 map.on('style.load', ()=>{
@@ -902,7 +909,7 @@ $('modal').onclick=e=>{ if(e.target.id==='modal') closeModal(); };
 /* ================== search ================== */
 const qEl=$('q'); let qT, qSeq=0;
 qEl.addEventListener('input',()=>{ $('qx').classList.toggle('hide',!qEl.value); clearTimeout(qT); qT=setTimeout(()=>search(qEl.value.trim()),300); });
-qEl.addEventListener('keydown',e=>{ if(e.key==='Enter'){ clearTimeout(qT); search(qEl.value.trim()); qEl.blur(); }});
+qEl.addEventListener('keydown',e=>{ if(e.key==='Enter'){ clearTimeout(qT); search(qEl.value.trim()); qEl.blur(); const g=$('nearGo'); if(g&&!$('results').classList.contains('hide')&&voiceIntent(qEl.value).near) g.click(); }});
 $('qx').onclick=()=>{ qEl.value=''; $('qx').classList.add('hide'); $('results').classList.add('hide'); };
 /* ================== البحث بالصوت (شاشة استماع زي التطبيقات الكبيرة) ================== */
 function cleanSpoken(t){
@@ -1139,7 +1146,9 @@ function handleLinkSearch(q,my){
 async function search(q){
   const box=$('results');
   if(q.length<2){ box.classList.add('hide'); return; }
-  const my=++qSeq; if(handleLinkSearch(q,my)) return; box.classList.remove('hide'); box.innerHTML='<div class="note">بدوّر…</div>';
+  const my=++qSeq; if(handleLinkSearch(q,my)) return; box.classList.remove('hide');
+  /* "أقرب بنزينة" مكتوبة = نفس الزرار، مش بحث عن مكان اسمه كده */
+  const nr=voiceIntent(q).near; if(nr){ box.innerHTML='<button class="res" id="nearGo">'+svgI('map-pin')+'<span><b>'+CATS[nr][1]+(nr==='food'?' قريب':' قريبة')+' منك</b></span></button>'; $('nearGo').onclick=()=>{ qEl.value=''; $('qx').classList.add('hide'); box.classList.add('hide'); nearby(nr); }; return; } box.innerHTML='<div class="note">بدوّر…</div>';
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray();
   const cKey=normAr(q)+'|'+c[0].toFixed(2)+c[1].toFixed(2);
   const out=[], seen=new Set(); let done=0, failed=0; const total=3+(HERE_KEY?1:0)+(TT_KEY?1:0);
@@ -1189,6 +1198,21 @@ async function search(q){
 /* nearby by category (Overpass) */
 const CATS={fuel:['⛽','بنزينة','amenity=fuel'],pharmacy:['💊','صيدلية','amenity=pharmacy'],hospital:['🏥','مستشفى','amenity=hospital'],atm:['🏧','ATM','amenity=atm'],food:['🍽️','مطعم','amenity~"^(restaurant|fast_food|cafe)$"'],parking:['🅿️','ركنة','amenity=parking']};
 const TT_CAT={fuel:'7311',pharmacy:'9565',hospital:'7321',atm:'7397',food:'7315,9376',parking:'7369,7313'};
+/* الأقرب من دليل الأماكن اللي جوه البرنامج (places/near) + اللي مرسوم على الخريطة قدامك: شغال حتى لو كل سيرفرات البحث واقعة */
+const NEAR={ix:null,f:new Map()};
+function nearFile(k){ if(!NEAR.f.has(k)) NEAR.f.set(k,fetchT('places/near/'+k+'.tsv',{},9000).then(r=>{ if(!r.ok) throw 0; return r.text(); }).then(t=>t.split('\n').filter(Boolean).map(l=>{ const a=l.split('\t'); return {name:a[0],ll:[24+a[1]/1e5,21+a[2]/1e5],sub:a[3]||'',ph:a[4]||''}; })).catch(e=>{ NEAR.f.delete(k); throw e; })); return NEAR.f.get(k); }
+const TILE_POI={fuel:/^fuel$/,pharmacy:/^pharmacy$/,hospital:/^hospital$/,atm:/^(atm|bank)$/,food:/^(restaurant|fast_food|cafe)$/,parking:/^parking$/};
+async function nearLocal(cat,c,e,label){
+  if(!NEAR.ix) NEAR.ix=fetchT('places/near/index.json',{},8000).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(a=>new Set(a)).catch(x=>{ NEAR.ix=null; throw x; });
+  const ix=await NEAR.ix, got=new Map();
+  const ring=async m=>{ const ks=[]; for(let x=Math.floor((c[0]-m)*2);x<=Math.floor((c[0]+m)*2);x++) for(let y=Math.floor((c[1]-m)*2);y<=Math.floor((c[1]+m)*2);y++){ const k=cat+'_'+x+'_'+y; if(ix.has(k)&&!got.has(k)) ks.push(k); }
+    await Promise.all(ks.map(k=>nearFile(k).then(v=>got.set(k,v)).catch(()=>{}))); };
+  await ring(.06); const all=()=>[...got.values()].flat().map(i=>({name:i.name,sub:i.sub,ll:i.ll,e,d:dist(c,i.ll),info:{addr:i.sub,loc:'',phone:i.ph,web:'',social:''}})).sort((a,b)=>a.d-b.d);
+  let L=all(); if(!L.length||L[0].d>6000){ await ring(.45); L=all(); }
+  try{ for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'poi'})){ const p=f.properties; if(f.geometry.type!=='Point'||!TILE_POI[cat].test(p.subclass||'')) continue; const ll=f.geometry.coordinates; L.push({name:p['name:ar']||p.name||label,sub:'',ll,e,d:dist(c,ll)}); } }catch(x){}
+  return L.filter(i=>i.d<(cat==='parking'?8000:40000)).sort((a,b)=>a.d-b.d).slice(0,40); }
+/* نفس المكان من مصدرين يظهر مرة واحدة */
+function nearMerge(cat,lists){ const gap=cat==='fuel'?250:cat==='hospital'?120:35, out=[]; for(const i of lists.flat().sort((a,b)=>a.d-b.d)) if(!out.some(o=>dist(o.ll,i.ll)<gap&&(cat==='fuel'||cat==='hospital'||cat==='parking'||ovNorm(o.name)===ovNorm(i.name)))) out.push(i); return out; }
 const nearMk=[]; let nearSeq=0;
 async function nearby(cat){
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray(); const [e,label,f]=CATS[cat];
@@ -1206,9 +1230,12 @@ async function nearby(cat){
     if(!j||!Array.isArray(j.elements)) throw new Error('osm bad');
     return j.elements.filter(n=>n.lon!=null||n.center).map(n=>{ const ll=[n.lon!=null?n.lon:n.center.lon, n.lat!=null?n.lat:n.center.lat]; return {name:n.tags&&(n.tags['name:ar']||n.tags.name)||label, sub:n.tags&&(n.tags.brand||n.tags['addr:street'])||'', ll, e, d:dist(c,ll)}; }); };
   const my=++nearSeq; let items=null, failed=0;
-  for(const f of [TT_KEY&&viaTT, HERE_KEY&&viaHERE, viaOSM].filter(Boolean)){
-    try{ const got=await f(); if(got.length){ items=got; break; } }catch(err){ failed++; }
-  }
+  const online=async()=>{ for(const f of [TT_KEY&&viaTT, HERE_KEY&&viaHERE, viaOSM].filter(Boolean)){ try{ const got=await f(); if(got.length) return got; }catch(err){ failed++; } } return []; };
+  const local=await nearLocal(cat,c,e,label).catch(()=>{ failed++; return []; });
+  /* لو الدليل فيه كفاية حواليك مانخبطش على السيرفرات. لو قليل نستنى السيرفر ثانيتين ونص بالكتير، ولو فاضي نستناه للآخر */
+  const plenty=local.filter(i=>i.d<3000).length>=6;
+  const net=plenty?[]:local.length?await Promise.race([online(),new Promise(r=>setTimeout(()=>r([]),2500))]):await online();
+  const mix=nearMerge(cat,[local,net]); if(mix.length) items=mix;
   if(my!==nearSeq) return;
   if(!items){ return toast(failed?'سيرفر البحث مشغول دلوقتي، جرّب كمان شوية':'ملقتش '+label+(cat==='food'?' قريب منك':' قريبة منك')); }
   items=items.sort((a,b)=>a.d-b.d).slice(0,15);
@@ -1731,8 +1758,8 @@ function startNav(sim, again){
   document.body.classList.add('navmode');
   $('nav').classList.remove('hide'); $('navbar').classList.remove('hide'); $('sheet').classList.add('hide'); $('top').classList.add('hide'); $('side').classList.add('hide');
   meEl.dataset.m=S.nav.mode; bOpacity(); meEl.classList.add('nav'); $('bMute').innerHTML=svgI(S.voice?'volume':'volume-off');
-  map.setPadding({top:window.innerHeight*0.46,bottom:90,left:0,right:0});
-  jvKey=''; loadJV().then(J=>{ if(J&&S.mode==='nav'){ $('nav').classList.add('j3'); J.show(true); jvKey=''; navTick(); } });
+  map.setPadding({top:window.innerHeight*0.34,bottom:90,left:0,right:0});
+  /* المنظر الرمادي القديم اتلغى: العرض بقى web3d/ (نموذج الطريق الحقيقي) */
   toNative({type:'keepAwake',on:true});
   if(sim){ startSim(); } else {
     if(!again){ const p0=phrase(x.steps[0]); speak(p0.say+'، والمشوار حوالي '+voiceMin(x.rt.duration)+' دقيقة'); }
@@ -1818,7 +1845,8 @@ function navTick(){
   /* camera follows the driver */
   if(S.follow){
     const z = p.speed>22?15.6:(p.speed>12?16.4:17.2);
-    map.easeTo({center:me,bearing:p.heading||0,pitch:V3.navPitch,zoom:z,duration:900,easing:t=>t});
+    if(document.body.classList.contains('v3on')) map.jumpTo({center:me,bearing:p.heading||0,pitch:50,zoom:Math.min(z,16)}); /* متغطّية بالـ3D: بس تفضل محمّلة الشوارع */
+    else map.easeTo({center:me,bearing:p.heading||0,pitch:V3.navPitch,zoom:z,duration:900,easing:t=>t});
   }
 }
 async function reroute(){
@@ -1890,9 +1918,7 @@ const HOME_TILES=[['fuel','⛽','بنزينة'],['pharmacy','💊','صيدلية
 function renderSheet(){
   const sh=$('sheet'); let h='<div class="grip"></div>';
   if(S.mode==='home'){
-    const hr=new Date().getHours();
-    h+=`<div class="hello"><small>${hr<12&&hr>=4?'صباح الخير':'مساء الخير'}</small><b>رايح فين النهارده؟</b></div>`;
-    h+=`<div class="tiles">${HOME_TILES.map(([k,e,l])=>`<button class="tile" ${k[0]==='#'?'id="'+k.slice(1)+'"':'data-c="'+k+'"'}>${k==='#hRep'?icoN('alert-triangle','#E8930C','lg'):ico(e,'lg')}${l}</button>`).join('')}</div>`;
+    h+=`<div class="tiles" role="group" aria-label="القريب منك">${HOME_TILES.map(([k,e,l])=>`<button class="tile" ${k[0]==='#'?'id="'+k.slice(1)+'"':'data-c="'+k+'"'}>${k==='#hRep'?icoN('alert-triangle','#E8930C'):ico(e)}${l}</button>`).join('')}</div>`;
   } else if(S.mode==='list'){
     h+=`<h2>${esc(S.list.label)} ${S.list.label==='مطعم'?'قريب':'قريبة'} منك</h2>`+S.list.items.slice(0,8).map((r,i)=>resRow(r,i)).join('')+`<div class="row"><button class="big gray" id="back">رجوع</button></div>`;
   } else if(S.mode==='place'){

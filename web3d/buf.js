@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from './three.min.js';
 export class Buf{constructor(){this.p=[];this.n=[];this.c=[];this.u=[]}
  tri(a,b,d,col,ua,ub,ud,nn){let n=nn;if(!n){const x1=b[0]-a[0],y1=b[1]-a[1],z1=b[2]-a[2],x2=d[0]-a[0],y2=d[1]-a[1],z2=d[2]-a[2];n=[y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2];const l=Math.hypot(...n)||1;n=n.map(q=>q/l)}for(const[v,w]of[[a,ua],[b,ub],[d,ud]]){this.p.push(v[0],v[1],v[2]);this.n.push(n[0],n[1],n[2]);this.c.push(col.r,col.g,col.b);this.u.push(w?w[0]:0,w?w[1]:0)}}
  quad(a,b,d,e,col,u0=0,v0=0,u1=1,v1=1,nn){this.tri(a,b,d,col,[u0,v0],[u1,v0],[u1,v1],nn);this.tri(a,d,e,col,[u0,v0],[u1,v1],[u0,v1],nn)}
