@@ -966,7 +966,7 @@ function ovShard(k){ if(!OV.shards.has(k)) OV.shards.set(k, fetchT('places/idx/'
     .catch(e=>{ OV.shards.delete(k); throw e; }));
   return OV.shards.get(k); }
 const OV_CAT=[[/pharm|drug/,'💊','صيدلية'],[/hospital/,'🏥','مستشفى'],[/dental|clinic|doctor|medical|health|diagnos|lab|physician|optic/,'🩺','عيادة / طبي'],[/coffee|cafe|tea/,'☕','كافيه'],
-  [/restaurant|eatery|food|bakery|dessert|juice|pizza|burger|grill/,'🍽️','أكل'],[/hotel|hostel|resort|lodging|accommodation/,'🏨','فندق'],[/school|learning|education|universit|college|kindergarten|academ|training/,'🏫','تعليم'],
+  [/restaurant|eatery|food|bakery|dessert|juice|pizza|burger|grill/,'🍽️','مطعم'],[/hotel|hostel|resort|lodging|accommodation/,'🏨','فندق'],[/school|learning|education|universit|college|kindergarten|academ|training/,'🏫','تعليم'],
   [/mosque|church|religio|worship/,'🕌','مكان عبادة'],[/bank|atm|financ|insurance|exchange/,'🏦','بنك / مالية'],[/fuel|gas_station|petrol/,'⛽','بنزينة'],[/auto|car_|vehicle|tire|motor/,'🚗','عربيات'],
   [/supermarket|grocery|market|convenience/,'🛒','سوبر ماركت'],[/fashion|apparel|cloth|shoe|jewel/,'👗','ملابس'],[/hardware|home|furniture|garden|decor/,'🛋️','بيت وأثاث'],[/electronic|mobile|phone|computer/,'📱','إلكترونيات'],
   [/beauty|salon|barber|spa|personal/,'💈','تجميل'],[/gym|fitness|sport|club/,'🏋️','رياضة'],[/real_estate|property/,'🏢','عقارات'],[/travel|tour|agency/,'✈️','سفر وسياحة'],[/government|public_service|police|post_office|civic/,'🏛️','جهة حكومية'],
@@ -1187,12 +1187,12 @@ async function search(q){
 }
 
 /* nearby by category (Overpass) */
-const CATS={fuel:['⛽','بنزينة','amenity=fuel'],pharmacy:['💊','صيدلية','amenity=pharmacy'],hospital:['🏥','مستشفى','amenity=hospital'],atm:['🏧','ATM','amenity=atm'],food:['🍽️','أكل','amenity~"^(restaurant|fast_food|cafe)$"'],parking:['🅿️','ركنة','amenity=parking']};
+const CATS={fuel:['⛽','بنزينة','amenity=fuel'],pharmacy:['💊','صيدلية','amenity=pharmacy'],hospital:['🏥','مستشفى','amenity=hospital'],atm:['🏧','ATM','amenity=atm'],food:['🍽️','مطعم','amenity~"^(restaurant|fast_food|cafe)$"'],parking:['🅿️','ركنة','amenity=parking']};
 const TT_CAT={fuel:'7311',pharmacy:'9565',hospital:'7321',atm:'7397',food:'7315,9376',parking:'7369,7313'};
 const nearMk=[]; let nearSeq=0;
 async function nearby(cat){
   const c=S.pos?[S.pos.lon,S.pos.lat]:map.getCenter().toArray(); const [e,label,f]=CATS[cat];
-  toast('بدوّر على '+label+' قريبة…');
+  toast('بدوّر على '+label+(cat==='food'?' قريب…':' قريبة…'));
   const [k,v]=f.includes('~')?[f.split('~')[0],null]:f.split('=');
   const filt=f.includes('~')?`[${f.replace('~','~')}]`:`[${k}=${v}]`;
   /* TomTom الأول، ولو حصته خلصت (403) أو زحمة (429) أو واقع أو مرجعش حاجة → OSM (Overpass). لو الاتنين وقعوا نقول إن السيرفر مشغول، مش "ملقتش" */
@@ -1210,11 +1210,11 @@ async function nearby(cat){
     try{ const got=await f(); if(got.length){ items=got; break; } }catch(err){ failed++; }
   }
   if(my!==nearSeq) return;
-  if(!items){ return toast(failed?'سيرفر البحث مشغول دلوقتي، جرّب كمان شوية':'ملقتش '+label+' قريبة منك'); }
+  if(!items){ return toast(failed?'سيرفر البحث مشغول دلوقتي، جرّب كمان شوية':'ملقتش '+label+(cat==='food'?' قريب منك':' قريبة منك')); }
   items=items.sort((a,b)=>a.d-b.d).slice(0,15);
   {
     nearMk.forEach(m=>m.remove()); nearMk.length=0;
-    if(!items.length) return toast('ملقتش '+label+' قريبة منك');
+    if(!items.length) return toast('ملقتش '+label+(cat==='food'?' قريب منك':' قريبة منك'));
     items.forEach(it=>{ const el=mkEl(e); el.onclick=ev=>{ev.stopPropagation();showPlace(it);}; nearMk.push(new maplibregl.Marker({element:el}).setLngLat(it.ll).addTo(map)); });
     const b=new maplibregl.LngLatBounds(); items.slice(0,6).forEach(i=>b.extend(i.ll)); b.extend(c);
     map.fitBounds(b,{padding:{top:120,bottom:300,left:60,right:60},maxZoom:16});
@@ -1886,7 +1886,7 @@ function taxiSearching(t,dest){
 }
 
 /* ================== bottom sheet ================== */
-const HOME_TILES=[['fuel','⛽','بنزينة'],['pharmacy','💊','صيدلية'],['hospital','🏥','مستشفى'],['atm','🏧','ATM'],['food','🍽️','أكل'],['parking','🅿️','ركنة'],['#hTaxi','🚕','تاكسي'],['#hRep','⚠️','بلّغ']];
+const HOME_TILES=[['fuel','⛽','بنزينة'],['pharmacy','💊','صيدلية'],['hospital','🏥','مستشفى'],['atm','🏧','ATM'],['food','🍽️','مطعم'],['parking','🅿️','ركنة'],['#hTaxi','🚕','تاكسي'],['#hRep','⚠️','بلّغ']];
 function renderSheet(){
   const sh=$('sheet'); let h='<div class="grip"></div>';
   if(S.mode==='home'){
@@ -1894,7 +1894,7 @@ function renderSheet(){
     h+=`<div class="hello"><small>${hr<12&&hr>=4?'صباح الخير':'مساء الخير'}</small><b>رايح فين النهارده؟</b></div>`;
     h+=`<div class="tiles">${HOME_TILES.map(([k,e,l])=>`<button class="tile" ${k[0]==='#'?'id="'+k.slice(1)+'"':'data-c="'+k+'"'}>${k==='#hRep'?icoN('alert-triangle','#E8930C','lg'):ico(e,'lg')}${l}</button>`).join('')}</div>`;
   } else if(S.mode==='list'){
-    h+=`<h2>${esc(S.list.label)} قريبة منك</h2>`+S.list.items.slice(0,8).map((r,i)=>resRow(r,i)).join('')+`<div class="row"><button class="big gray" id="back">رجوع</button></div>`;
+    h+=`<h2>${esc(S.list.label)} ${S.list.label==='مطعم'?'قريب':'قريبة'} منك</h2>`+S.list.items.slice(0,8).map((r,i)=>resRow(r,i)).join('')+`<div class="row"><button class="big gray" id="back">رجوع</button></div>`;
   } else if(S.mode==='place'){
     const r=S.place, d=S.pos?dist([S.pos.lon,S.pos.lat],r.ll):null;
     h+=`<h2>${ico(r.e||'📍','sm')}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</span></h2><p class="sub">${esc(r.sub||'')}${d?' · '+fmtDist(d).n+' '+fmtDist(d).u:''}</p>${placeInfoHtml(r)}
