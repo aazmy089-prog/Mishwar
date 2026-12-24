@@ -18,7 +18,9 @@ function collect(at){const ok=near(at,460),F=(l,f)=>{try{return map.querySourceF
  const sn=new Set();for(const f of F('poi')){const p=f.properties,n=p['name:ar']||p.name;if(!n||n.length>30||sn.has(n)||f.geometry.type!=='Point'||!ok(f.geometry.coordinates))continue;sn.add(n);names.push({n,p:f.geometry.coordinates,r:p.rank||99})}names.sort((a,b)=>a.r-b.r);let haz=[];try{haz=S.hazards.concat(S.reports.map(r=>({ll:r.ll,k:r.k}))).filter(h=>ok(h.ll)&&h.k!=='change')}catch(e){}return{roads,blds,names,water,green,haz}}
 const night=()=>document.documentElement.dataset.theme?document.documentElement.dataset.theme!=='day':matchMedia('(prefers-color-scheme: dark)').matches;
 function place(){const b=document.getElementById('navbar'),r=b&&b.getBoundingClientRect();bt.style.bottom=(r&&r.height&&r.width>innerWidth*.6?innerHeight-r.top+12:16)+'px'}
-function set(v,save){want=v;if(save)try{localStorage.setItem('mishwar_v3',v?'1':'0')}catch(e){}bt.textContent=v?'خريطة':'3D';if(!v&&on)try{JV&&JV.show(true)}catch(e){}const s_=v&&on&&!!G;if(!s_)chip.hidden=true;cv.hidden=!s_;document.body.classList.toggle('v3on',s_);if(v&&G)size()}
+// the traffic picture lies on the flat map: not asked for while the 3D view covers it
+function flat(h){try{if(map.getLayer('traf'))map.setLayoutProperty('traf','visibility',!h&&TR.on?'visible':'none')}catch(e){}}
+function set(v,save){want=v;if(save)try{localStorage.setItem('mishwar_v3',v?'1':'0')}catch(e){}bt.textContent=v?'خريطة':'3D';if(!v&&on)try{JV&&JV.show(true)}catch(e){}const s_=v&&on&&!!G;if(!s_)chip.hidden=true;cv.hidden=!s_;flat(s_);document.body.classList.toggle('v3on',s_);if(v&&G)size()}
 const size=()=>G&&G.size(innerWidth,innerHeight,low?.75:devicePixelRatio||1);addEventListener('resize',()=>{size();place()});bt.onclick=()=>set(!want,true);
 // one quiet line: the street under you, and what is beside you
 const chip=document.createElement('div');chip.id='v3c';chip.hidden=true;document.body.append(chip);
@@ -27,7 +29,7 @@ function say(N,p){const now=performance.now();if(now-ct<700)return;ct=now;const 
  if(side)o.push(side);const x=o.join('، ');if(chip.textContent!==x)chip.textContent=x;chip.hidden=!x||cv.hidden;const n=document.getElementById('nav'),r=n&&n.getBoundingClientRect();if(r)chip.style.top=(r.bottom+8)+'px'}
 function feed(N,at,force){const now=performance.now();if(!force&&(now-cu<1500))return;cu=now;const c=collect(at);c.route=lift(N.line);if(!c.roads.length&&!force)return;NM=c.names;ST=[];try{for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'})){const n=f.properties['name:ar']||f.properties.name,g=f.geometry;if(n)for(const l of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[])ST.push({n,p:l})}}catch(e){}hz=S.hazAt+'|'+S.reports.length+'|'+V3.deckKey;G.look(MODE[N.mode]||'car',night());G.feed(at,c)}
 function tick(t){requestAnimationFrame(tick);let N=null,p=null;try{if(S.mode==='nav'&&S.nav&&S.nav.line&&S.nav.line.length>1){N=S.nav;p=S.pos}}catch(e){}
- if(!N||!p||N.mode==='metro'){if(on){on=false;chip.hidden=true;cv.hidden=true;bt.hidden=true;key='';document.body.classList.remove('v3on')}return}
+ if(!N||!p||N.mode==='metro'){if(on){on=false;chip.hidden=true;cv.hidden=true;flat(false);bt.hidden=true;key='';document.body.classList.remove('v3on')}return}
  if(!on){on=true;bt.hidden=false;place();set(want)}if(!want)return;
  if(!G){if(busy)return;busy=1;bt.textContent='بيحمّل…';import('./live3d.js').then(m=>{G=m.live(cv);size();key='';busy=0;set(want)}).catch(e=>{console.warn('3d '+e);busy=0;set(false);try{toast('الـ3D مش راضي يشتغل دلوقتي، كمّل على الخريطة',3500)}catch(_){}});return}
  const dt=Math.min(.1,(t-last)/1000||0);if(last)slow(t-last);last=t;if(G&&t-jt>1000){jt=t;try{JV&&JV.show(false)}catch(e){}}const at=[p.lon,p.lat],k=N.t0+':'+N.line.length;

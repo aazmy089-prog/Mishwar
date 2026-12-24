@@ -50,7 +50,7 @@ function body(s,u,req,ctx){ const q=new URL(u); const lat=+(q.searchParams.get('
     case 'ttRoute': { const m=u.match(/calculateRoute\/([\d.-]+),([\d.-]+):([\d.-]+),([\d.-]+)/); const from=m?[+m[2],+m[1]]:[31.2357,30.0444], to=m?[+m[4],+m[3]]:[31.25,30.06];
       const isRef=req.method()==='POST'; return ttRouteJson(from,to,isRef?(ctx.better?2:1):ctx.n,ctx,isRef); }
     case 'overpass': { const d=decodeURIComponent((req.postData()||'').replace(/^data=/,'')); const m=d.match(/around:(\d+),([\d.-]+),([\d.-]+)/); const la=m?+m[2]:30.05, lo=m?+m[3]:31.24;
-      if(d.includes('way(')) return {elements:[{type:'way',id:1,tags:{highway:'primary',maxspeed:String(ctx.maxspeed??60),name:'شارع رمسيس'},geometry:[{lat:la-0.001,lon:lo-0.001},{lat:la+0.001,lon:lo+0.001}]}]};
+      if(d.includes('way(')||d.includes('[maxspeed]')) return {elements:[...(d.includes('traffic_calming')?[{type:'node',id:11,lat:la+0.0008,lon:lo,tags:{traffic_calming:'bump'}},{type:'node',id:12,lat:la+0.002,lon:lo,tags:{highway:'speed_camera'}},{type:'node',id:13,lat:la+0.0005,lon:lo,tags:{highway:'traffic_signals'}}]:[]),{type:'way',id:1,tags:{highway:'primary',maxspeed:String(ctx.maxspeed??60),name:'شارع رمسيس'},geometry:[{lat:la-0.001,lon:lo-0.001},{lat:la+0.001,lon:lo+0.001}]}]};
       if(d.includes('traffic_calming')) return {elements:[{type:'node',id:11,lat:la+0.0008,lon:lo,tags:{traffic_calming:'bump'}},{type:'node',id:12,lat:la+0.002,lon:lo,tags:{highway:'speed_camera'}},{type:'node',id:13,lat:la+0.0005,lon:lo,tags:{highway:'traffic_signals'}}]};
       return {elements:[{type:'node',id:21,lat:la+0.003,lon:lo+0.002,tags:{amenity:'fuel',name:'بنزينة OSM'}}]}; }
   } return {}; }

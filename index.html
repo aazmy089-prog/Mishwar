@@ -409,7 +409,7 @@ map.on('style.load', ()=>{
   map.addLayer({id:'route-sel-case',type:'line',source:'routes',filter:['==',['get','sel'],1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#0b6b3a','line-width':14}}, firstSym);
   map.addLayer({id:'route-sel',type:'line',source:'routes',filter:['==',['get','sel'],1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#19c26b','line-width':9}}, firstSym);
   /* الزحمة على الخريطة (TomTom Traffic Flow): أخضر ماشي، برتقاني بطيء، أحمر واقف. تحت المسار عشان المسار يفضل واضح */
-  if(TT_KEY){ map.addSource('traf',{type:'raster',tileSize:256,minzoom:6,maxzoom:20,attribution:'الزحمة © TomTom',tiles:[trafTiles()]});
+  if(TT_KEY){ map.addSource('traf',{type:'raster',tileSize:512,minzoom:6,maxzoom:15,attribution:'الزحمة © TomTom',tiles:[trafTiles()]});
     map.addLayer({id:'traf',type:'raster',source:'traf',minzoom:9,layout:{visibility:TR.on?'visible':'none'},paint:{'raster-opacity':0.9}}, 'routes-case'); }
   map.addSource('rtraf',{type:'geojson',data:fc([])});
   map.addLayer({id:'route-traf',type:'line',source:'rtraf',layout:{'line-cap':'round','line-join':'round'},
@@ -429,7 +429,7 @@ function setSat(on){
   for(const id of ['building-3d','ovb-3d']) if(map.getLayer(id)) map.setPaintProperty(id,'fill-extrusion-opacity',on?0.8:1);
 }
 $('bLayer').onclick=()=>setSat(!S.sat);
-function trafTiles(){ return `https://api.tomtom.com/traffic/map/4/tile/flow/${TH.cur==='day'?'relative0':'relative0-dark'}/{z}/{x}/{y}.png?key=${TT_KEY}&tileSize=256&thickness=8`; }
+function trafTiles(){ return `https://api.tomtom.com/traffic/map/4/tile/flow/${TH.cur==='day'?'relative0':'relative0-dark'}/{z}/{x}/{y}.png?key=${TT_KEY}&tileSize=512&thickness=8`; }
 function setTraffic(on){
   TR.on=on; localStorage.setItem('mishwar_traffic',on?'1':'0'); const b=$('bTraf'); if(b) b.classList.toggle('on',on);
   if(map.getLayer('traf')) map.setLayoutProperty('traf','visibility',on?'visible':'none');
@@ -760,27 +760,48 @@ async function overpass(q){
   }
   throw err;
 }
+/* بيانات الطريق (حدود السرعة والإشارات والمطبات والرادارات) بتتجاب مرة واحدة لكل ٣ كم وتتحفظ على الموبايل أسبوعين،
+   بدل طلب كل ١٥٠ متر: السيرفر المجاني يستحمل ناس أكتر، والمشوار اللي بتمشيه كل يوم مايطلبش حاجة */
+const PACK={R:3800,USE:2300,TTL:14*864e5,mem:null,busy:null,fail:0};
+function packAll(){ if(!PACK.mem){ try{ PACK.mem=JSON.parse(localStorage.getItem('mishwar_road')||'[]').filter(x=>Date.now()-x.t<PACK.TTL&&Array.isArray(x.w)&&Array.isArray(x.h)); }catch(e){ PACK.mem=[]; } } return PACK.mem; }
+async function roadPack(at){
+  const hit=packAll().filter(x=>dist(x.c,at)<PACK.USE).sort((a,b)=>dist(a.c,at)-dist(b.c,at))[0]; if(hit) return hit;
+  if(PACK.busy) return PACK.busy; if(Date.now()<PACK.fail) throw new Error('road pack: wait');
+  return PACK.busy=(async()=>{ try{ const A=`(around:${PACK.R},${at[1]},${at[0]})`;
+    const j=await overpass(`[out:json][timeout:12];way${A}[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"][maxspeed];out tags geom 500;(node${A}[traffic_calming];node${A}[highway~"^(speed_camera|traffic_signals)$"];);out 1500;`);
+    const r5=v=>Math.round(v*1e5)/1e5, el=j.elements||[];
+    const p={c:[r5(at[0]),r5(at[1])],t:Date.now(),w:el.filter(w=>w.geometry).map(w=>({s:parseInt(w.tags.maxspeed,10)||0,n:w.tags['name:ar']||w.tags.name||'',g:w.geometry.map(g=>[r5(g.lon),r5(g.lat)])})),
+      h:el.filter(n=>n.type==='node'&&n.tags).map(n=>[r5(n.lon),r5(n.lat),n.tags.highway==='speed_camera'?'cam':n.tags.highway==='traffic_signals'?'light':'bump',n.id])};
+    PACK.mem=[p,...packAll()].slice(0,12);
+    for(let k=PACK.mem.length;k>0;k--){ try{ localStorage.setItem('mishwar_road',JSON.stringify(PACK.mem.slice(0,k))); break; }catch(e){} }
+    return p; }catch(e){ PACK.fail=Date.now()+30000; throw e; } finally{ PACK.busy=null; } })(); }
+/* الشارع اللي تحتك من بلاطات الخريطة نفسها، من غير أي سيرفر: نوعه واسمه */
+function tileRoad(p){ let b=null,bd=26; const at=[p.lon,p.lat], k=Math.cos(p.lat*Math.PI/180)*111320;
+  const scan=(l,cb)=>{ try{ for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:l})){ const g=f.geometry; for(const L of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]) for(let i=1;i<L.length;i++){
+    const ax=(L[i-1][0]-at[0])*k, ay=(L[i-1][1]-at[1])*110574, dx=(L[i][0]-L[i-1][0])*k, dy=(L[i][1]-L[i-1][1])*110574, t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))), d=Math.hypot(ax+dx*t,ay+dy*t);
+    if(d>40) continue; let hd=0; if(p.speed>2){ const q=bearing(L[i-1],L[i]); hd=Math.min(angDiff(q,p.heading),angDiff(q+180,p.heading)); } cb(d+hd*.5,f.properties); } } }catch(e){} };
+  scan('transportation',(s,q)=>{ if(s<bd&&/^(motorway|trunk|primary|secondary|tertiary|minor|service)$/.test(q.class)){ bd=s; b={c:q.class==='minor'?'residential':q.class,n:''}; } });
+  if(b){ let nd=26; scan('transportation_name',(s,q)=>{ const n=q['name:ar']||q.name; if(n&&s<nd){ nd=s; b.n=n; } }); } return b; }
 let limBusy=false;
 async function refreshLimit(){
   const p=S.pos; if(!p||limBusy) return;
   if(S.limitAt && dist(S.limitAt,[p.lon,p.lat])<150) return;
   limBusy=true;
   try{
-    const j=await overpass(`[out:json][timeout:8];way(around:20,${p.lat},${p.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"];out tags geom 6;`);
-    let best=null, bd=1e9;
-    for(const w of j.elements){
-      if(!w.geometry) continue;
-      const line=w.geometry.map(g=>[g.lon,g.lat]); const cum=[0]; for(let i=1;i<line.length;i++) cum.push(cum[i-1]+dist(line[i-1],line[i]));
-      const s=snap(line,cum,[p.lon,p.lat],0,line.length);
+    const at=[p.lon,p.lat], tr=tileRoad(p); let pk=null; try{ pk=await roadPack(at); }catch(e){}
+    let best=null, bd=26;
+    for(const w of pk?pk.w:[]){
+      const line=w.g, cum=[0]; let nr=false; for(const q of line) if(Math.abs(q[0]-at[0])<.02&&Math.abs(q[1]-at[1])<.02){ nr=true; break; } if(!nr||line.length<2) continue;
+      for(let i=1;i<line.length;i++) cum.push(cum[i-1]+dist(line[i-1],line[i]));
+      const s=snap(line,cum,at,0,line.length);
       let hd=0; if(p.speed>2){ const i=Math.min(s.idx,line.length-2); const b=bearing(line[i],line[i+1]); hd=Math.min(angDiff(b,p.heading),angDiff(b+180,p.heading)); }
-      const score=s.d+hd*0.5; if(score<bd){bd=score;best=w;}
+      const score=s.d+hd*0.5; if(score<bd&&s.d<20){ bd=score; best=w; }
     }
-    S.limitAt=[p.lon,p.lat];
-    if(best){
-      const ms=parseInt(best.tags.maxspeed,10);
-      if(ms>0){ S.limit=ms; S.limitGuess=false; } else { S.limit=CLASS_LIMIT[best.tags.highway]||null; S.limitGuess=true; }
-      S.roadName=best.tags['name:ar']||best.tags.name||'';
-    }
+    /* شارع تاني جنبك عليه يافطة سرعة مايتحسبش عليك */
+    if(best&&tr&&tr.n&&best.n&&ovNorm(tr.n)!==ovNorm(best.n)&&bd>8) best=null;
+    if(best&&best.s>0){ S.limit=best.s; S.limitGuess=false; S.roadName=best.n||(tr&&tr.n)||''; S.limitAt=at; }
+    else if(tr){ S.limit=CLASS_LIMIT[tr.c]||null; S.limitGuess=true; S.roadName=tr.n; S.limitAt=at; }
+    else if(pk) S.limitAt=at;
   }catch(e){ /* keep last value */ }
   limBusy=false; updateSpeed();
 }
@@ -811,9 +832,9 @@ async function refreshHazards(){
   if(S.hazAt && dist(S.hazAt,[p.lon,p.lat])<500) return;
   hazBusy=true;
   try{
-    const j=await overpass(`[out:json][timeout:10];(node(around:1200,${p.lat},${p.lon})[traffic_calming];node(around:1200,${p.lat},${p.lon})[highway~"^(speed_camera|traffic_signals)$"];);out 300;`);
-    S.hazards=j.elements.map(n=>({ll:[n.lon,n.lat], k: n.tags.highway==='speed_camera'?'cam':(n.tags.highway==='traffic_signals'?'light':'bump'), id:'o'+n.id}));
-    S.hazAt=[p.lon,p.lat];
+    const at=[p.lon,p.lat], k=await roadPack(at);
+    S.hazards=k.h.filter(n=>dist([n[0],n[1]],at)<1500).map(n=>({ll:[n[0],n[1]],k:n[2],id:'o'+n[3]}));
+    S.hazAt=at;
   }catch(e){}
   hazBusy=false;
 }
