@@ -63,7 +63,7 @@ Mansour	732741	905300	a
 Telecom Egypt	734766	905105	o
 فندق إيزيس	732952	903951	o
 ALS	734493	904660	s
-كنيسة السيدة العذراء	733286	905491	m
+كنيسة السيدة العذراء	733286	905491	x
 أسماك الوزير	733440	905948	r
 أسماك الشاطئ	734907	905485	r
 United Tires	734339	904641	a
@@ -129,7 +129,7 @@ HACK GYM	734705	905444	o
 GLC Paints Showroom	734635	905697	o
 DentoShape Dental Clinic	733871	905347	d
 Alkhan Restaurant & Cafe	733775	905924	c
-Saint Mary and Saint	733330	905451	m
+Saint Mary and Saint	733330	905451	x
 Piano Cafe	734786	904857	c
 McDonald's	733858	904847	r
 El Ezaby Pharmacy	734407	905467	o
@@ -252,7 +252,7 @@ Mariam Othman	734809	905156	o
 مركز اورام مدينه نصر	732522	905896	h
 Hany Nasef	733322	905076	d
 Dr. Israa Dental Center	733278	904442	d
-St. Mary & St.	733335	905477	m
+St. Mary & St.	733335	905477	x
 ويلفير للغسيل الكلوي	734004	904898	d
 GAC For Engineering	732319	904721	o
 مركز رويال لتقويم	732849	904696	d
@@ -610,7 +610,7 @@ KiT Hardware Data	734811	905124	o
 Holland Flowers	733816	905348	o
 Naguib Selim Textiles	734435	905467	o
 Madinet Nasr	734182	904556	o
-Saint Mary & Saint	733004	905498	m
+Saint Mary & Saint	733004	905498	x
 Nasr City Civil Registry	734129	903629	o
 Nasr City Hospital For	732525	905991	h
 Nasser city	733844	905901	o
@@ -642,7 +642,7 @@ Royal Smile dental	734599	905828	d
 Alsun Language School	734818	904731	s
 دي كابتشينو كافيه	733700	905534	r
 سباحة ستور	733949	905474	o
-مدرسة القديس أثناسيوس	733350	905450	m
+مدرسة القديس أثناسيوس	733350	905450	o
 رسلان للكمبيوتر	734828	905117	e
 Care Pharmacies	733114	905265	p
 Infinity physio clinic	733625	905374	o
@@ -651,7 +651,7 @@ Master Bed	734587	905836	o
 الديب لتعليم قيادة	734596	905823	s
 شركة النسر الذهبي لتأجير	733331	904700	o
 الهيئة العامة لتعاونيات	734732	905021	o
-Masjid Tantawi	733810	904252	m
+Masjid Tantawi	733810	904252	o
 محكمة الاسرة	733402	904053	o
 اجتكو للتدريب	734600	905339	s
 Riviera University	734975	905061	s
@@ -1018,7 +1018,7 @@ Yanny Dental Care	734061	905308	d
 الرفاعى	732759	904935	a
 المؤسسة الفرنسية	734921	905217	e
 ITS	734514	903009	o
-Masjid Al	733520	904147	m
+Masjid Al	733520	904147	o
 Azura Real Estate	734593	905944	o
 Alakareya group	733967	904692	o
 مركز الدكتور محمد مسعد	734744	904853	o
@@ -1203,7 +1203,7 @@ Porto Cafe	734951	905251	c
 نيو وينر ليموزين	734594	905559	o
 ونش رفع اثاث 01030501299	734591	905489	o
 NUGA BEST Nasr City	734703	905087	o
-Christ Embassy	734550	904644	m
+Christ Embassy	734550	904644	o
 كاتيا للأثاث	734584	905586	o
 Connect academy	734952	905733	s
 Leaders for Consulting &	734117	905477	o
@@ -1992,7 +1992,7 @@ Porto Cafe and	734341	905506	c
 شركة تغليف الاثاث	734434	905763	o
 الجارحي لنقل و رفع	734228	905195	o
 شركة المجد لنقل الاثاث	733874	905110	o
-Az-SENCS معرض هندسة	733347	904166	s
+Az-SENCS معرض هندسة	733347	904166	o
 دكتور جميل بشرى	734797	905373	d
 مؤسسة الدواء للجميع	734154	905473	o
 الركن الايطالي	734009	904791	r
@@ -2507,7 +2507,7 @@ Innovation Agency	734613	905574	o
 ونش رفع اثاث مصطفي	734191	905405	o
 ZIG ZAG	733791	905959	o
 Eman Mostafa Kamel Art	733455	904456	o
-مسجد عباد الرحمن	733260	903839	m
+مسجد عباد الرحمن	733260	903839	o
 Co-Rentals	734674	905231	o
 بيتزا المختار	734472	905899	r
 Studygram Study Abroad	733647	905306	s
@@ -2810,7 +2810,7 @@ Anas	732819	904301	r
 Anubis Egypt	732995	905420	o
 جزارة الأندلس	733052	904280	r
 Taqnor	733420	905959	o
-Masjid At-Taqwa	733333	904354	m
+Masjid At-Taqwa	733333	904354	o
 احمد حجاج	733378	904443	o
 Ustores	733804	905838	e
 معرض انس للابتوب	733914	905526	e
@@ -2924,13 +2924,11 @@ Rocket Cafe & Restaurant	732744	905216	c
 عيادات حورس التخصصية	734581	905152	h
 مركز د. يس عبد الغفار	734563	905538	h
 مركز مصر للعلاج الطبيعى	733303	904454	h
-إشراقات القرآن الكريم	734243	904916	m
 د. كريم صدقى	733656	905373	h
 Dr. Rania Eraky Pharmacy	734182	905703	p
 صيدلية الفجر	733217	904415	p
 Trend Services	732838	905296	b
 Ahmed Amr Pharmacy	734661	905753	p
-St. Annasimon Family	733399	905541	m
 بيوركس هيلث كير	734814	905512	p
 بيت العز لبديل السجاد	734935	905770	h
 صيدلية د. شعبان جدامي	733131	904310	p

@@ -3,12 +3,15 @@ Row: name, x, y (as in idx), kind. Left out: weak entries, and heaps of places p
 nothing about the street). Usage: python3 places/build_geo.py   (after build_places.py; reads places/idx)"""
 import json,glob,re,os,shutil,collections
 H=os.path.dirname(os.path.abspath(__file__));cats=json.load(open(H+'/manifest.json'))['cats']
-K=[('m',r'mosque|worship|religio|church'),('f',r'gas_station|fueling'),('p',r'pharm'),('h',r'hospital|emergency'),('d',r'clinic|doctor|dental|medical|health|lab|physician|diagnos|optic'),('b',r'^(bank_or|atm)'),('c',r'cafe|coffee|tea|juice'),('r',r'restaurant|food|bakery|dessert|pizza|burger|butcher|grocery|supermarket|market|convenience'),('w',r'cloth|fashion|shoe|jewel|apparel|textile'),('e',r'electron|mobile|computer|phone'),('s',r'school|universit|college|education|kindergarten|learning'),('a',r'auto|car_|vehicle|tire|motor')]
+K=[('x',r'church|cathedral|convent|monaster'),('m',r'mosque|worship|religio'),('f',r'gas_station|fueling'),('p',r'pharm'),('h',r'hospital|emergency'),('d',r'clinic|doctor|dental|medical|health|lab|physician|diagnos|optic'),('b',r'^(bank_or|atm)'),('c',r'cafe|coffee|tea|juice'),('r',r'restaurant|food|bakery|dessert|pizza|burger|butcher|grocery|supermarket|market|convenience'),('w',r'cloth|fashion|shoe|jewel|apparel|textile'),('e',r'electron|mobile|computer|phone'),('s',r'school|universit|college|education|kindergarten|learning'),('a',r'auto|car_|vehicle|tire|motor')]
 def kind(c,n):
     if re.search(r'^(مسجد|جامع |زاوية)|mosque',n.lower()):return 'm'
     if re.search(r'^(صيدلي)',n):return 'p'
+    if re.search(r'كنيس|كاتدرائي|مطراني|church|cathedral',n.lower()):return 'x'
     for k,r in K:
-        if re.search(r,c):return k
+        if re.search(r,c):
+            if k=='m' or k=='s' and re.search('موزع|توكيل|مكتبة|معرض',n) or k=='c' and re.search(r'بيوتي|beauty|كوافير|salon',n.lower()):return 'o'
+            return k
     return 'o'
 def clean(n):
     n=re.sub(r'الصفح[ةه] الرسمي[ةه]\s*(ل(?=\S))?','',n);n=re.sub(r'[\u200e\u200f™®©|_*]+',' ',n);n=re.sub(r'[\U0001F000-\U0001FFFF\u2600-\u27BF]','',n)

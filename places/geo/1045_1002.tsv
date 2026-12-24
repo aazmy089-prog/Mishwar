@@ -132,7 +132,7 @@ Blue Exit	736143	907560	a
 PUMA STORE	736545	908103	w
 نفرتاري للتنمية والرعاية	737099	907181	o
 عيادة اسنان د	737249	907119	d
-Nasr City Evangelical	735161	906079	m
+Nasr City Evangelical	735161	906079	x
 National Bank of Kuwait	736479	908148	b
 نادي فروسية القوات	735266	907263	o
 Royal coffee	735782	906775	c
@@ -181,7 +181,7 @@ Neurosurgery Center Dr.	735474	906867	d
 Next Academy	735695	906329	s
 Swiss Corner Cafe	735827	906177	r
 NutriFitness Clinics	735658	906687	o
-St. George Almaza Church	735043	908719	m
+St. George Almaza Church	735043	908719	x
 Murano Almaza Cairo	735117	908845	r
 Costa Almaza	736494	908089	c
 saib	736534	908070	b
@@ -344,7 +344,7 @@ Dr. Noha's Clinic For	735117	906134	d
 نادي الأهلي	735614	907065	o
 New Star Center	735366	906406	o
 Nutopia	736698	908192	o
-Mar Gergis Church Almaza	735036	908736	m
+Mar Gergis Church Almaza	735036	908736	x
 Pixi	736776	908095	w
 McDonald's	735713	906696	r
 100 Hundred Gym	735325	906778	o
@@ -436,7 +436,7 @@ Step by Step Nursery	735127	906344	s
 عيادات أندرو ديرما	735125	906129	d
 مركز ادراك للطب النفسي	735425	906882	d
 مخبوزات كريستال حسن	735683	906704	o
-اجتماع الخريجين	735165	906069	m
+اجتماع الخريجين	735165	906069	x
 Mega Communication	736193	906404	o
 Commercial Engineering	735218	906273	o
 Comatre' Company	736083	906343	o
@@ -472,7 +472,7 @@ Silicon21 For Integrated	737931	907497	o
 NINE men’s wear	735055	907142	w
 سكوتر و عجل كهرباء	735813	906007	o
 Golden Pools	735197	906660	o
-Living Gospel of Peace	735588	908180	m
+Living Gospel of Peace	735588	908180	x
 HealthCare Dental	735499	906215	d
 هلا للاستشارات والخدمات	735345	906055	o
 Slim Fit Ems Fitness	735557	906509	o
@@ -571,7 +571,7 @@ sahara egypt	735789	906626	a
 Bab Tooma	736283	908057	r
 صيدليات مغربى	735389	906895	p
 Sharkawy Automotive	737860	908371	a
-Quartz Group	736068	906295	m
+Quartz Group	736068	906295	o
 Gusteau’s Restaurant	736816	906752	r
 سيتى كريب	735064	906416	r
 INGATE	735779	906102	o
@@ -799,7 +799,7 @@ Trio Advertising	735826	906068	o
 Smart T. Advertising	735506	906791	o
 Barcode Advertising	735097	906022	o
 Ink and Paper	737610	908028	o
-كنيسة المسيح السودانية	735106	906070	m
+كنيسة المسيح السودانية	735106	906070	x
 Alqahira Auto	737958	907843	o
 الشركة المصرية للصناعة	735092	906311	o
 شركة مصر سيناء للتنمية	735281	906042	o
@@ -967,7 +967,6 @@ Levels	735029	906400	o
 The United Bank	735407	907147	b
 Dr. Youssef Mansour	735410	906201	p
 مستشفيات تبارك للاطفال	735545	908327	h
-خدمة حفظ الكلمة	735134	908724	m
 صيدليات العزبي	735690	906721	p
 صيدلية هانى ظاظا	736054	906281	p
 صيدلية المغربي مدينة نصر	735022	906354	p

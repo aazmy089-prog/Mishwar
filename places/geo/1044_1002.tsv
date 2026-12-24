@@ -74,7 +74,7 @@ MINISO	734635	907362	o
 ServoDent Clinic	733663	908277	d
 KIKO Milano	734551	907269	o
 Banque Misr	734290	908233	b
-St Michael's Church	732280	908865	m
+St Michael's Church	732280	908865	x
 Banque Misr	732571	906614	b
 Mori Sushi Official	734423	907389	r
 Nagoya Sushi	732160	908284	r
@@ -122,7 +122,7 @@ Tucano Commercial	732273	906104	o
 SYE English Community	733682	906731	s
 Meraki Complex	732169	908275	o
 مستشفي تبارك ارض الجولف	734083	908282	h
-كنيسة القديسة العذراء	733338	908248	m
+كنيسة القديسة العذراء	733338	908248	x
 Lotus Flower	732423	906766	o
 iSim Egypt Flight	734427	907427	s
 Cura El Nasr Hospital	732707	906287	h
@@ -599,7 +599,7 @@ Kids Land Egypt	733797	908887	w
 Dr. Maged Mohamed Refaat	733901	906840	d
 كيروس كافيه	732381	906258	c
 مستشفى نور الحياة للعيون	733351	908513	d
-قاعة أم النور	733409	908216	m
+قاعة أم النور	733409	908216	o
 مستشفى نور الحياة للعيون	734661	908497	d
 Pharmacies-صيدليات	732361	907191	p
 Pharmacies-صيدليات	734418	906578	r
@@ -1281,7 +1281,7 @@ ElMadina ElMonawara	733545	907973	o
 ابناء صالح العطار	733864	907442	r
 دكتور ابراهيم مرسي	732892	906723	d
 دكتور ابراهيم مرسي	732994	907203	d
-كنيسة سان چورچ	734138	906360	m
+كنيسة سان چورچ	734138	906360	x
 قمر للساعات	734727	907335	w
 العلمين لاجونز الساحل	733771	906329	o
 دكتور سامح حفني	732625	906065	d
@@ -1358,8 +1358,8 @@ Haven caffe	733685	906945	c
 حمام الصبايا	733429	906152	o
 Senior Steps	734327	906991	s
 Senorita Beauty Clinic	734028	907974	o
-Holy Virgin Mary Coptic	734067	906371	m
-Catholic Church	734183	908228	m
+Holy Virgin Mary Coptic	734067	906371	x
+Catholic Church	734183	908228	x
 Bank ABC	734510	906333	b
 Bank ABC	733516	906817	b
 Prime Training and	732199	906554	o
@@ -1415,7 +1415,7 @@ Zikry Pharmacies	734595	908177	p
 Life Pharmacies	734120	908264	p
 Ema Pharm	733460	907910	p
 خدمة عملاء أملاك مصر	732608	906126	o
-كاتدرائية مدينة نصر	733998	906348	m
+كاتدرائية مدينة نصر	733998	906348	x
 Tante	732338	906039	r
 Tango Fried Chicken	733505	906208	r
 أحمد سعيد علي	733127	908535	d
@@ -2846,7 +2846,7 @@ TerraTec Co	732584	906245	o
 Terranova	733713	906131	w
 ياسر البطراوي	733983	907470	d
 مطعم فلسطينكو	734372	907073	r
-السيدة فاطمة الزهراء	733252	906004	m
+السيدة فاطمة الزهراء	733252	906004	o
 زهرة سيناء	734369	908148	o
 Vatrina	734042	906261	w
 YuGi vape store	734346	906734	o
@@ -3164,7 +3164,7 @@ Grand La Roché	733226	906682	r
 جرين سيتى	733751	906343	o
 E Green Travel	734648	908377	o
 Insight Graphics	733578	908343	o
-Church of the Great	733670	907793	m
+Church of the Great	733670	907793	x
 توب فوود للكاترينج	734666	908706	r
 الباشا لخدمة السيارات	732629	906061	a
 اوشن لخدمـات الأمن	733139	906158	o
@@ -3710,7 +3710,7 @@ Tamasy-تماسي	732591	908419	c
 Fatafet Elsokar Ramadan	734678	907198	o
 Ramy Beauty Center	733556	908419	o
 Dr Rami Adnan dental	734245	908854	d
-Sacre Coeur Meeting	733547	908878	m
+Sacre Coeur Meeting	733547	908878	o
 Exclusive Tours	733575	906877	o
 Hosny hair extensions	734433	906593	o
 Express Cairo	734462	906610	o
@@ -3925,7 +3925,7 @@ Peak centers	732719	908179	d
 سولارا بيوتي سنتر	733885	906653	o
 مصنع بكر حرارى	733599	908777	o
 مركز القلب رابعة	732439	906751	h
-ميدان رابعه	732453	906762	m
+ميدان رابعه	732453	906762	o
 مسجد رابعة العدوية	732572	906689	m
 سيتي كريب-الميرغني	732722	907563	r
 Free Auto	733691	907174	a
@@ -4699,7 +4699,6 @@ Ibrahim Pharmacy	733821	906172	p
 البنك الأهلي المصري فرع	733017	906694	b
 البنك الأهلى فرع	733417	908739	b
 البنك الأهلي المصري فرع	734317	908220	b
-Masged El Motawakel Ala	733494	908441	m
 SD Pharmacy	732507	908424	p
 المركز التخصصى لطب	733763	906247	h
 د. حازم أيوب	733101	906670	h
