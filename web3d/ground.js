@@ -9,22 +9,23 @@ const tree=(a,b,op)=>{const c=new ClipperLib.Clipper(),t=new ClipperLib.PolyTree
 const area=p=>Math.abs(ClipperLib.Clipper.Area(p))/K/K;
 export function ground(roads,{keep,ring}){
  const by={};for(const[p,hw]of roads)(by[hw]=by[hw]||[]).push(p.map(e=>({X:Math.round(e[0]*K),Y:Math.round(e[1]*K)})));
- let all=[];for(const h in by)all=all.concat(off(by[h],+h,true));
+ let all=[],wide=[];for(const h in by){const o=off(by[h],+h,true);all=all.concat(o);if(+h>=2.7)wide=wide.concat(o)}
  const U=clip(all,null,'ctUnion'),holes=U.filter(p=>!ClipperLib.Clipper.Orientation(p)),isl=[];
  // small holes are islands: soften their corners. Holes with houses in them are blocks and stay pavement
  for(const h of holes){const a=area(h);const hp=h.map(q=>[q.X/K,q.Y/K]);if(a>9000||a<5||keep(hp)||!ring(hp))continue;const r=h.slice().reverse();let o=off(off([r],-1.300),1.050);if(!o.length)o=off(off([r],-.5),.25);for(const q of o)if(area(q)>3){q.st=1;isl.push(q)}}
  // fill the sharp inner corners where streets meet, as a real kerb does
- const V=off(off(U,4.5,false,4),-4.5,false,4);
+ // lanes between houses have tight corners, wider streets sweep round
+ const Uw=clip(wide,null,'ctUnion'),Vw=off(off(Uw,4.5,false,4),-4.5,false,4),V=clip(off(off(U,1.200,false,4),-1.200,false,4),Vw,'ctUnion');
  // a long narrow strip that this fills between two streets is no corner: it is a median that runs out of the picture
  for(const c of tree(V,U.filter(p=>ClipperLib.Clipper.Orientation(p)),'ctDifference')){if(area(c.outer)<110)continue;const hp=c.outer.map(q=>[q.X/K,q.Y/K]);if(keep(hp))continue;const st=ring(hp)?1:0;for(const o of off(off([c.outer],-.7),.45))if(area(o)>20){o.st=st;isl.push(o)}}
  const A=tree(V,isl.length?isl:null,'ctDifference');
- return{A,isl,V}}
-export function paint(g,{A,isl,V},{near,mats,plants,O}){
+ return{A,isl,V,Vw}}
+export function paint(g,{A,isl,V,Vw},{near,mats,plants,O}){
  const xy=p=>p.map(q=>[q.X/K,q.Y/K]),flat=(b,ex,z,c)=>{for(const e of ex){const o=e.outer.map(q=>new THREE.Vector2(q.X/K,q.Y/K)),h=(e.holes||[]).map(h=>h.map(q=>new THREE.Vector2(q.X/K,q.Y/K)));if(o.length<3)continue;const P=o.concat(...h);for(const[i,j,k]of THREE.ShapeUtils.triangulateShape(o,h))b.tri([P[i].x,P[i].y,z],[P[j].x,P[j].y,z],[P[k].x,P[k].y,z],c,null,null,null,up)}};
  const ab=new Buf(),pb=new Buf(),kb=new Buf(),gb=new Buf(),pt=[new Buf(),new Buf()],W=C('#fff'),grey=C('#e3dfd5'),wh=C('#f7f7f2'),bl=C('#34373b'),gr=C('#9fb983'),ea=C('#9a8a6c');
  flat(ab,A,.02,W);
  // pavement beside the streets
- const SW=tree(off(V,2.6),V,'ctDifference');flat(pb,SW,.16,W);
+ const SW=tree(clip(off(Vw,2.6),off(V,.35),'ctUnion'),V,'ctDifference');flat(pb,SW,.16,W);
  // kerbs: a step up all along the edge of the asphalt, striped on the islands
  const kerb=(p,stripe)=>{const q=xy(p),n=q.length;let run=0;for(let i=0;i<n;i++){const a=q[i],e=q[(i+1)%n],l=Math.hypot(e[0]-a[0],e[1]-a[1]);if(l<.02||!near(a,stripe?190:240))continue;const x=(e[0]-a[0])/l,y=(e[1]-a[1])/l,N=stripe?Math.max(1,Math.ceil(l/1.500)):1;for(let j=0;j<N;j++){const u=l*j/N,v=l*(j+1)/N,c=stripe?(Math.floor((run+u)/3)&1?bl:wh):grey,P=(s,o,z)=>[a[0]+x*s+y*o,a[1]+y*s-x*o,z],h=stripe?.5:.2,w=stripe?.5:.55;kb.quad(P(u,0,0),P(v,0,0),P(v,0,h),P(u,0,h),c,0,0,1,1,[-y,x,0]);kb.quad(P(u,0,h),P(v,0,h),P(v,w,h),P(u,w,h),c,0,0,1,1,up)}run+=l}};
  for(const e of A){kerb(e.outer,false)}
