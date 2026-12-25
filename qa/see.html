@@ -1,10 +1,9 @@
 <!doctype html><meta charset=utf-8><title>see</title><style>body{margin:0;font:12px monospace}canvas{display:block}</style><canvas id=c></canvas><div id=t>loading</div>
 <script src="../web3d/clipper.js"></script>
 <script type=module>
-// check page: the streets the app gets, drawn over the satellite picture. ?ll=31.089,31.596&z=17&w=1280&h=900&m=line|ground|bld|dump
-import {VectorTile} from 'https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2/+esm';
-import {PbfReader as P1,default as P0} from 'https://cdn.jsdelivr.net/npm/pbf@4/+esm';
-const Pbf=P1||P0,Q=new URLSearchParams(location.search),[la,lo]=(Q.get('ll')||'31.089,31.596').split(',').map(Number),z=+(Q.get('z')||17),w=+(Q.get('w')||1280),h=+(Q.get('h')||900),m=Q.get('m')||'line',T=document.getElementById('t');
+// check page: the streets the app gets, drawn over the satellite picture. ?ll=31.089,31.596&z=17&w=1280&h=900&m=line|dump, b=1 adds buildings
+import {VectorTile,Pbf,PMTiles} from './vt.js';
+const Q=new URLSearchParams(location.search),[la,lo]=(Q.get('ll')||'31.089,31.596').split(',').map(Number),z=+(Q.get('z')||17),w=+(Q.get('w')||1280),h=+(Q.get('h')||900),m=Q.get('m')||'line',T=document.getElementById('t');
 const mx=(o,z)=>(o+180)/360*2**z,my=(a,z)=>(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*2**z;
 const c=document.getElementById('c');c.width=w;c.height=h;const g=c.getContext('2d'),cx=mx(lo,z)*256-w/2,cy=my(la,z)*256-h/2,X=p=>[mx(p[0],z)*256-cx,my(p[1],z)*256-cy];
 const img=u=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
@@ -13,9 +12,12 @@ if(m!=='dump'){const J=[];for(let x=Math.floor(cx/256);x*256<cx+w;x++)for(let y=
 const tj=await(await fetch('https://tiles.openfreemap.org/planet')).json(),U=tj.tiles[0];
 const inv=(x,y)=>[x/2**z*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI],a=inv(cx/256,cy/256),b=inv((cx+w)/256,(cy+h)/256),R=[],N={};let raw={};
 for(let x=Math.floor(mx(a[0],14));x<=mx(b[0],14);x++)for(let y=Math.floor(my(a[1],14));y<=my(b[1],14);y++){const t=new VectorTile(new Pbf(await(await fetch(U.replace('{z}',14).replace('{x}',x).replace('{y}',y))).arrayBuffer()));for(const l in t.layers)N[l]=(N[l]||0)+t.layers[l].length;const L=t.layers.transportation;if(L)for(let i=0;i<L.length;i++){const f=L.feature(i),j=f.toGeoJSON(x,y,14),G=j.geometry,p=f.properties;for(const l of G.type==='LineString'?[G.coordinates]:G.type==='MultiLineString'?G.coordinates:[]){const q=l.map(X);if(q.some(e=>e[0]>-200&&e[1]>-200&&e[0]<w+200&&e[1]<h+200)){R.push({p:l,q,c:p.class,s:p.subclass,o:+p.oneway||0,r:p.ramp,b:p.brunnel});const k=p.class+'/'+(p.subclass||'');raw[k]=(raw[k]||0)+1}}}}
+const B=[];if(m!=='line'||Q.get('b')){const pm=new PMTiles('https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/'+(Q.get('rel')||'2026-11-18.0')+'/buildings.pmtiles'),bz=(await pm.getHeader()).maxZoom;for(let x=Math.floor(mx(a[0],bz));x<=mx(b[0],bz);x++)for(let y=Math.floor(my(a[1],bz));y<=my(b[1],bz);y++){const d=await pm.getZxy(bz,x,y);if(!d)continue;const L=new VectorTile(new Pbf(d.data)).layers.building;for(let i=0;i<L.length;i++){const G=L.feature(i).toGeoJSON(x,y,bz).geometry;for(const r of G.type==='Polygon'?[G.coordinates]:G.coordinates){const q=r[0].map(X);if(q.some(e=>e[0]>0&&e[1]>0&&e[0]<w&&e[1]<h))B.push({p:r[0],q})}}}
+if(m!=='dump'){g.fillStyle='rgba(60,140,255,.35)';g.strokeStyle='#3c8cff';for(const e of B){g.beginPath();e.q.forEach((s,i)=>i?g.lineTo(...s):g.moveTo(...s));g.fill();g.stroke()}}}
 const mpp=156543.03*Math.cos(la*Math.PI/180)/2**z;
 if(m==='line'){const C={minor:'#ffe100',service:'#00e5ff',tertiary:'#ff7a00',secondary:'#ff2d55',primary:'#ff00ff',trunk:'#ff00ff',track:'#8f8',path:'#8f8'};for(const r of R){g.strokeStyle=C[r.c]||'#fff';g.lineWidth=r.c==='minor'||r.c==='service'?1.5:2.5;g.beginPath();r.q.forEach((e,i)=>i?g.lineTo(...e):g.moveTo(...e));g.stroke()}}
-if(m==='dump'){const o=[Math.round(lo*1e5),Math.round(la*1e5)];T.textContent='D'+JSON.stringify({o,r:R.map(r=>{let x=o[0],y=o[1];return[({minor:'m',service:'s',tertiary:'t',secondary:'c',primary:'p',track:'k',path:'f'}[r.c]||r.c)+(r.o||'')+(r.b?'b':''),...r.p.flatMap(e=>{const a=Math.round(e[0]*1e5),b=Math.round(e[1]*1e5),d=[a-x,b-y];x=a;y=b;return d})].join(' ')})})}
-else T.textContent=JSON.stringify({v:U,n:R.length,raw,layers:N,mpp});
+if(m==='dump'&&Q.get('b')){const o=[Math.round(lo*1e5),Math.round(la*1e5)];T.textContent='B'+JSON.stringify({o,b:B.map(r=>{let x=o[0],y=o[1];return r.p.slice(0,-1).flatMap(e=>{const a=Math.round(e[0]*1e5),b=Math.round(e[1]*1e5),d=[a-x,b-y];x=a;y=b;return d}).join(' ')})})}
+else if(m==='dump'){const o=[Math.round(lo*1e5),Math.round(la*1e5)];T.textContent='D'+JSON.stringify({o,r:R.map(r=>{let x=o[0],y=o[1];return[({minor:'m',service:'s',tertiary:'t',secondary:'c',primary:'p',track:'k',path:'f'}[r.c]||r.c)+(r.o||'')+(r.b?'b':''),...r.p.flatMap(e=>{const a=Math.round(e[0]*1e5),b=Math.round(e[1]*1e5),d=[a-x,b-y];x=a;y=b;return d})].join(' ')})})}
+else T.textContent=JSON.stringify({v:U,n:R.length,nb:B.length,raw,layers:N,mpp});
 }catch(e){T.textContent='ERR '+e.stack}
 </script>
