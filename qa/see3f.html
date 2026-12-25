@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><title>see3d</title><style>body{margin:0;font:12px monospace}canvas{display:inline-block;margin-right:4px}#navbar,#nav,#map{display:none}</style><div id=map></div><div id=nav></div><div id=navbar></div><div id=o></div><div id=t>loading</div>
+<script src="../web3d/clipper.js"></script>
+<script type=module>
+// check page: the app's own 3D view with the app's own data, drawn without a graphics card. ?a=lat,lon;lat,lon;…&s=60,200&w=300&h=620  top=1 adds the plan over the satellite picture
+import {VectorTile,Pbf,PMTiles} from './vt.js';const Q=new URLSearchParams(location.search),W3=Q.get('dir')||'../web3d',{fake,draw}=await import('./soft.js'),T=document.getElementById('t'),O=document.getElementById('o'),w=+(Q.get('w')||300),h=+(Q.get('h')||620);
+const mx=(o,z)=>(o+180)/360*2**z,my=(a,z)=>(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*2**z,F={openmaptiles:{},ovb:{}};
+addEventListener('error',e=>T.textContent='ERR '+e.message);
+try{
+const line=(Q.get('a')||'31.0845,31.6011;31.0787,31.6018').split(';').map(p=>p.split(',').map(Number).reverse()),lo=line.map(p=>p[0]),la=line.map(p=>p[1]),m=.0045;
+const load=async(z,get,src)=>{for(let x=Math.floor(mx(Math.min(...lo)-m,z));x<=mx(Math.max(...lo)+m,z);x++)for(let y=Math.floor(my(Math.max(...la)+m,z));y<=my(Math.min(...la)-m,z);y++){const d=await get(z,x,y);if(!d)continue;const t=new VectorTile(new Pbf(d));for(const l in t.layers)for(let i=0;i<t.layers[l].length;i++)(F[src][l]=F[src][l]||[]).push(t.layers[l].feature(i).toGeoJSON(x,y,z))}};
+const tj=await(await fetch('https://tiles.openfreemap.org/planet')).json();await load(14,async(z,x,y)=>(await fetch(tj.tiles[0].replace('{z}',z).replace('{x}',x).replace('{y}',y))).arrayBuffer(),'openmaptiles');
+try{const pm=new PMTiles('https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/'+(Q.get('rel')||'2026-11-18.0')+'/buildings.pmtiles');await load((await pm.getHeader()).maxZoom,async(z,x,y)=>{const d=await pm.getZxy(z,x,y);return d&&d.data},'ovb')}catch(e){}
+Object.assign(window,{S:{mode:'home',hazards:[],reports:[]},V3:{bridges:[],deckKey:''},TR:{},elevAt:()=>0,dist:(a,b)=>Math.hypot((a[0]-b[0])*95300,(a[1]-b[1])*110574),bearing:()=>0,map:{querySourceFeatures:(s,o)=>F[s][o.sourceLayer]||[],getSource:()=>1,getLayer:()=>0},fetchT:u=>fetch('../'+u)});
+await import(W3+'/bridge.js');const {live}=await import(W3+'/live3d.js');const G=live(document.createElement('canvas'),fake());G.cy=.56;G.ox=0;G.size(w,h,1);G.look('car',Q.get('night')==='1');
+const R=[];for(let i=1;i<line.length;i++){const n=20;for(let j=i>1?1:0;j<=n;j++)R.push([line[i-1][0]+(line[i][0]-line[i-1][0])*j/n,line[i-1][1]+(line[i][1]-line[i-1][1])*j/n])}
+const ST=(F.openmaptiles.transportation_name||[]).flatMap(f=>{const p=f.properties,n=p['name:ar']||p.name,g=f.geometry;return n?(g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]).map(p=>({n,p})):[]});
+const along=d=>{for(let i=1;i<R.length;i++){const l=dist(R[i-1],R[i]);if(d<=l)return[0,1].map(k=>R[i-1][k]+(R[i][k]-R[i-1][k])*d/l);d-=l}return R[R.length-1]};
+v3.collect(along(0));await new Promise(r=>setTimeout(r,2500));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let log=[];
+for(const s of(Q.get('s')||'60,200,340').split(',').map(Number)){const at=along(s),c=v3.collect(at);c.route=R;c.streets=ST;c.squares=v3.squares;G.feed(at,c);await wait(300);for(let k=0;k<40;k++)G.frame(s,8,null);const cv=document.createElement('canvas');O.append(cv);const n=draw(cv,G.view(),w,h);const W={};c.roads.forEach(r=>{if(r.hw)W[r.c+r.hw]=(W[r.c+r.hw]||0)+1});log.push({s,n,W,...G.stat});
+ if(Q.get('top')){const b=document.createElement('canvas'),tp=+Q.get('top');O.append(b);draw(b,G.view(),h,h,tp);const x=b.getContext('2d'),z=18,u=156543.034*Math.cos(at[1]*Math.PI/180)/2**z,k=h/(2*tp)*u,cx=mx(at[0],z)*256,cy=my(at[1],z)*256,o=document.createElement('canvas');o.width=o.height=h;const g=o.getContext('2d');g.setTransform(k,0,0,k,h/2,h/2);const r=h/2/k,J=[];for(let i=Math.floor((cx-r)/256);i*256<cx+r;i++)for(let j=Math.floor((cy-r)/256);j*256<cy+r;j++)J.push(new Promise(q=>{const m=new Image;m.onload=()=>{g.drawImage(m,i*256-cx,j*256-cy);q()};m.onerror=q;m.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${j}/${i}`}));await Promise.all(J);O.append(o)}}
+T.textContent=JSON.stringify(log)}catch(e){T.textContent='ERR '+e.stack}
+</script>
